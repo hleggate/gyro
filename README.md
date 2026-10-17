@@ -43,7 +43,7 @@ Push electrons through a phosphorus-doped silicon bar, 100 µm long and 10 µm a
 
 ## Turas go Rann na Feirste (`ranafast/`)
 
-An Irish grammar game for fluent speakers. Claire, Maeve and Ciara visit Rann na Feirste while Daidí watches; Ciara's twin Siobhán can be phoned in Boston to strike out a wrong answer. Four tasks of five questions: tea and barm brack, a swim in the Atlantic, climbing the Earagail and the longest trad session on earth. Covers séimhiú, urú, the genitive, the copula, prepositional pronouns, numbers and verb tenses, with Ulster forms where they differ.
+A side-scrolling Irish grammar platformer. Claire, Maeve and Ciara run through Rann na Feirste while Daidí watches; each question is a gap with three planks labelled with answers, and the wrong one gives way. Ciara's twin Siobhán can be phoned in Boston to knock out a wrong plank. Four levels of five questions: the kitchen (tea and barm brack, mind the collie), the beach (crabs), the Earagail (sheep) and the longest trad session on earth (rolling bodhráns). Covers séimhiú, urú, the genitive, the copula, prepositional pronouns, numbers and verb tenses, with Ulster forms where they differ.
 
 - `ranafast/index.html`: questions, story and game
 

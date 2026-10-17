@@ -2,7 +2,7 @@
 <html lang="ga">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Turas go Rann na Feirste</title>
 <meta name="description" content="Cluiche gramadaí: triúr deirfiúracha i Rann na Feirste.">
 <meta name="theme-color" content="#7b4f86">
@@ -13,9 +13,9 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Alegreya+Sans:wght@400;500;700;800&family=Alegreya:ital,wght@1,500&display=swap">
 <style>
-/* Layout: one phone-width card on a Donegal hillside — slate, heather, Atlantic green; uncial only for stage names */
+/* Layout: HUD strip, canvas world, question banner over it, thumb controls below. Donegal palette: heather, Atlantic, gorse. */
 :root{
   --bg:#e9ebe6; --paper:#fbfbf8; --ink:#1f2a2c; --muted:#5d6a69;
   --heather:#7b4f86; --sea:#1f6f6a; --gorse:#d9a21b; --line:#d3d8d2;
@@ -24,218 +24,554 @@
   --body:"Alegreya Sans", "Segoe UI", system-ui, sans-serif;
   --voice:"Alegreya", Georgia, serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark){:root{
   --bg:#141a1b; --paper:#1e2627; --ink:#e7ece9; --muted:#9aa8a5;
   --heather:#c093cc; --sea:#5fbcb3; --gorse:#e8b843; --line:#33403f;
   --good:#7ccf89; --bad:#ef8e78; --goodbg:#1f3424; --badbg:#3a2420; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#141a1b; --paper:#1e2627; --ink:#e7ece9; --muted:#9aa8a5;
-  --heather:#c093cc; --sea:#5fbcb3; --gorse:#e8b843; --line:#33403f;
-  --good:#7ccf89; --bad:#ef8e78; --goodbg:#1f3424; --badbg:#3a2420; color-scheme:dark}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 28px}
-.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-.hill{height:46px;border-radius:12px;overflow:hidden;background:var(--sea)}
-.hill svg{display:block;width:100%;height:100%}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-h1{font-family:var(--display);font-weight:400;font-size:1.55rem;margin:0;line-height:1.1;text-wrap:balance}
-.score{font-variant-numeric:tabular-nums;font-weight:700;color:var(--sea);white-space:nowrap}
-.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.st{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:4px solid var(--line);padding-top:5px}
-.st.on{color:var(--ink);border-color:var(--heather)}
-.st.done{border-color:var(--sea)}
-.cast{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.sis{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.75rem;color:var(--muted)}
-.face{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;transition:transform .25s}
-.sis.speak .face{transform:translateY(-4px);box-shadow:0 0 0 3px var(--gorse)}
-.sis.speak{color:var(--ink)}
-.dad{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);text-align:right}
-.eye{width:30px;height:18px}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
-.stagename{font-family:var(--display);font-size:1.25rem;color:var(--heather);margin:0}
-.scene{margin:0;color:var(--muted)}
-.qnum{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-.prompt{font-family:var(--voice);font-style:italic;font-size:1.3rem;margin:0;line-height:1.35}
-.prompt .gap{display:inline-block;min-width:3.2em;border-bottom:2px solid var(--heather);font-style:normal;color:var(--heather)}
-.who{font-size:.85rem;color:var(--muted);margin:-8px 0 0}
-.opts{display:grid;gap:8px}
-.opt{font:inherit;font-size:1.08rem;text-align:left;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.opt:hover:not(:disabled){border-color:var(--sea)}
-.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--gorse);outline-offset:2px}
-.opt:disabled{cursor:default}
-.opt.right{border-color:var(--good);background:var(--goodbg)}
-.opt.wrong{border-color:var(--bad);background:var(--badbg)}
-.opt.gone{opacity:.3;text-decoration:line-through}
-.fb{border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
-.fb.ok{background:var(--goodbg)} .fb.no{background:var(--badbg)}
-.fb b{font-size:1.05rem}
-.fb p{margin:0}
-.dadline{font-family:var(--voice);font-style:italic;color:var(--muted)}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn{font:inherit;font-weight:700;padding:11px 12px;border-radius:10px;border:0;cursor:pointer;background:var(--sea);color:var(--paper)}
-.btn.alt{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:500;font-size:.92rem}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;
+  padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));padding-block:10px 18px;
+  overscroll-behavior:none}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:400;font-size:1.15rem;margin:0;line-height:1.1;color:var(--heather);flex:1;min-width:0}
+.pill{font-variant-numeric:tabular-nums;font-weight:700;font-size:.9rem;padding:3px 10px;border-radius:99px;background:var(--paper);border:1px solid var(--line);white-space:nowrap}
+.pill.clock{color:var(--heather)}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.st{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:4px solid var(--line);padding-top:3px}
+.st.on{color:var(--ink);border-color:var(--heather)} .st.done{border-color:var(--sea)}
+.stagebox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#9fc7d6;touch-action:none}
+canvas{display:block;width:100%}
+.banner{position:absolute;left:8px;right:8px;top:8px;background:color-mix(in srgb,var(--paper) 94%,transparent);border-radius:10px;padding:8px 12px;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
+.prompt{font-family:var(--voice);font-style:italic;font-size:1.12rem;margin:0;line-height:1.3}
+.prompt .gap{display:inline-block;min-width:2.6em;border-bottom:2px solid var(--heather);font-style:normal;color:var(--heather);text-align:center}
+.who{font-size:.78rem;color:var(--muted);margin:0}
+.note{font-size:.9rem;margin:2px 0 0}
+.note.ok{color:var(--good)} .note.no{color:var(--bad)} .note.tip{color:var(--sea)}
+.toast{position:absolute;left:50%;top:46%;transform:translateX(-50%);max-width:90%;background:rgba(20,26,27,.86);color:#f3f1ea;
+  font-family:var(--voice);font-style:italic;font-size:.95rem;padding:6px 12px;border-radius:99px;text-align:center;pointer-events:none;transition:opacity .3s}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:rgba(15,22,24,.45)}
+.panel{background:var(--paper);color:var(--ink);border-radius:14px;padding:16px 18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto}
+.panel h2{font-family:var(--display);font-weight:400;font-size:1.35rem;margin:0;color:var(--heather);text-wrap:balance}
+.panel p{margin:0}
+.panel .muted{color:var(--muted);font-size:.92rem}
+.picks{display:flex;gap:8px;flex-wrap:wrap}
+.who-btn{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.who-btn[aria-pressed="true"]{border-color:var(--heather)}
+.who-btn i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.btn{font:inherit;font-weight:800;padding:11px 14px;border-radius:10px;border:0;cursor:pointer;background:var(--sea);color:var(--paper)}
+.btn.alt{background:var(--paper);border:1.5px solid var(--line);color:var(--ink);font-weight:600;font-size:.9rem;padding:8px 10px}
 .btn:disabled{opacity:.4;cursor:default}
-.call{border-left:4px solid var(--gorse);padding:10px 12px;background:var(--bg);border-radius:0 10px 10px 0;font-size:.95rem}
-.call small{display:block;color:var(--muted);font-variant-numeric:tabular-nums}
-.clock{font-variant-numeric:tabular-nums;color:var(--heather);font-weight:700}
-.end h2{font-family:var(--display);font-weight:400;font-size:1.6rem;margin:0;color:var(--heather)}
-.rows{display:grid;gap:6px}
-.row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:6px;font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){.face{transition:none}}
-html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-body{margin:0}
+.btn:focus-visible,.who-btn:focus-visible,.pad:focus-visible{outline:3px solid var(--gorse);outline-offset:2px}
+.rows{display:grid;gap:5px}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:5px;font-variant-numeric:tabular-nums}
+.helpers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad{font:inherit;font-size:1.4rem;font-weight:800;padding:16px 0;border-radius:14px;border:0;background:var(--heather);color:var(--paper);cursor:pointer;touch-action:none}
+.pad.jump{background:var(--sea);font-size:1.05rem;letter-spacing:.08em}
+.pad.held{filter:brightness(1.25)}
+.call{border-left:4px solid var(--gorse);padding:8px 10px;background:var(--bg);border-radius:0 10px 10px 0;font-size:.92rem}
+.foot{text-align:center;font-size:.85rem}
+.foot a{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
 <body>
-
 <div class="wrap">
-  <div class="hill" aria-hidden="true">
-    <svg viewBox="0 0 520 46" preserveAspectRatio="none">
-      <path d="M0 46 L0 30 Q60 24 120 30 L210 32 L262 4 L300 30 Q380 26 520 34 L520 46Z" fill="var(--heather)" opacity=".85"/>
-      <path d="M262 4 L270 9 L256 10Z" fill="var(--paper)"/>
-      <path d="M0 46 L0 40 Q130 34 260 40 T520 38 L520 46Z" fill="var(--ink)" opacity=".35"/>
-    </svg>
-  </div>
-  <header>
+  <div class="hud">
     <h1>Turas go Rann na Feirste</h1>
-    <div class="score" id="score">0 pointe</div>
-  </header>
+    <span class="pill clock" id="clock" hidden></span>
+    <span class="pill" id="items"></span>
+    <span class="pill" id="score">0/20</span>
+  </div>
   <div class="stages" id="stages"></div>
-  <div class="cast" id="cast"></div>
-  <main class="card" id="card" aria-live="polite"></main>
+  <div class="stagebox" id="box">
+    <canvas id="cv"></canvas>
+    <div class="banner" id="banner" hidden></div>
+    <div class="toast" id="toast" style="opacity:0"></div>
+    <div class="overlay" id="overlay" hidden><div class="panel" id="panel"></div></div>
+  </div>
+  <div class="helpers">
+    <button class="btn alt" id="call">Glaoigh ar Shiobhán (3)</button>
+    <button class="btn alt" id="hint">Leid ó Dhaidí</button>
+  </div>
+  <div class="controls">
+    <button class="pad" id="left" aria-label="Siúil ar chlé">◀</button>
+    <button class="pad" id="right" aria-label="Siúil ar dheis">▶</button>
+    <button class="pad jump" id="jump">LÉIM</button>
+  </div>
+  <p class="foot"><a href="../">Na cluichí eile</a></p>
 </div>
 
 <script>
-const SIS=[{n:"Claire",c:"#7b4f86"},{n:"Maeve",c:"#1f6f6a"},{n:"Ciara",c:"#b0672b"}];
+// ---------- content ----------
+const SIS=[{n:"Claire",c:"#7b4f86",h:"#2a1d16",style:"curly"},{n:"Maeve",c:"#1f6f6a",h:"#1f1712",style:"long"},{n:"Ciara",c:"#c06b2c",h:"#2b211a",style:"shoulder",tall:true}];
+const SIOBHAN={n:"Siobhán",c:"#b8325a",h:"#e8c66a",style:"shoulder",tall:true};
 const STAGES=[
- {name:"Tae agus Bairín Breac",short:"Tae",scene:"Tá Bean an Tí ag fanacht libh sa chistin. Ná diúltaigh don tae.",qs:[
-  {p:"Suígí síos, ___!",who:"Bean an Tí",o:["a chailíní","a cailíní","a gcailíní"],e:"Vocative: a + séimhiú. A plural like cailíní is lenited too."},
-  {p:"Cuir bainne ___, le do thoil.",who:"Claire",o:["sa tae","sa thae","san tae"],e:"After sa, d/t/s are not lenited (dentals rule). San is only before a vowel or fh."},
-  {p:"D'ól Daidí ___ tae.",who:"Bean an Tí",o:["trí chupán","trí cupáin","trí gcupán"],e:"Numbers 2–6 take séimhiú and the singular noun."},
-  {p:"___ Ciara dhá phíosa bairín.",who:"Maeve",o:["D'ith","Ith","Ní ith"],e:"Past tense of a verb starting with a vowel takes d'."},
-  {p:"Fuair mé an fáinne ___!",who:"Ciara",o:["sa bhairín","sa bairín","sa mbairín"],e:"In Ulster Irish sa lenites: sa bhairín. The ring means a wedding within the year."}
- ]},
- {name:"Snámh san Fharraige",short:"Farraige",scene:"Síos chuig an trá. Tá an Atlantach ag fanacht, agus níl sé te.",qs:[
-  {p:"Tá an fharraige ___!",who:"Maeve",o:["an-fhuar","an fuar","an-bhfuar"],e:"The prefix an- lenites: an-fhuar."},
-  {p:"Tá an t-uisce níos ___ ná mar a cheap mé.",who:"Claire",o:["fuaire","fuar","fhuaire"],e:"Comparative of fuar is fuaire, with no séimhiú after níos."},
+ {name:"Tae agus Bairín Breac",short:"Tae",theme:"kitchen",item:"bairín",hazard:"dog",
+  scene:"Tá Bean an Tí ag fanacht sa chistin. Ná diúltaigh don tae, agus seachain an madra.",
+  finish:"Bean an Tí: “Beidh cupán eile agaibh!”",qs:[
+  {p:"Suígí síos, ___!",who:"Bean an Tí",o:["a chailíní","a cailíní","a gcailíní"],e:"Vocative: a + séimhiú, plural too."},
+  {p:"Cuir bainne ___, le do thoil.",who:"Claire",o:["sa tae","sa thae","san tae"],e:"No séimhiú on d, t, s after sa. San only before a vowel."},
+  {p:"D'ól Daidí ___ tae.",who:"Bean an Tí",o:["trí chupán","trí cupáin","trí gcupán"],e:"2–6: séimhiú and the singular noun."},
+  {p:"___ Ciara dhá phíosa bairín.",who:"Maeve",o:["D'ith","Ith","Ní ith"],e:"Past tense of a verb starting with a vowel: d'."},
+  {p:"Fuair mé an fáinne ___!",who:"Ciara",o:["sa bhairín","sa bairín","sa mbairín"],e:"Ulster sa lenites. The ring means a wedding within the year."}]},
+ {name:"Snámh san Fharraige",short:"Farraige",theme:"beach",item:"sliogán",hazard:"crab",
+  scene:"Síos chuig an trá. Tá an tAtlantach fuar, agus tá portáin ar an ghaineamh.",
+  finish:"Daidí: “Seo tuáillí. Tá sibh gorm.”",qs:[
+  {p:"Tá an fharraige ___!",who:"Maeve",o:["an-fhuar","an fuar","an-bhfuar"],e:"The prefix an- lenites."},
+  {p:"Tá an t-uisce níos ___ ná mar a cheap mé.",who:"Claire",o:["fuaire","fuar","fhuaire"],e:"Comparative of fuar is fuaire; no séimhiú after níos."},
   {p:"Tá eagla ___ roimh na smugairlí róin.",who:"Ciara, faoi Mhaeve",o:["uirthi","air","orthu"],e:"Eagla ar: ar + í = uirthi."},
   {p:"Rith siad isteach ___ go tapa.",who:"Daidí",o:["san uisce","sa uisce","sa tuisce"],e:"Sa becomes san before a vowel."},
-  {p:"___ amach as an uisce, tá sibh gorm!",who:"Daidí",o:["Téigí","Téigh","Téann"],e:"Imperative plural of téigh is téigí."}
- ]},
- {name:"Suas an Earagail",short:"Earagail",scene:"An sliabh is airde i gContae Dhún na nGall. Bróga siúil orthu, agus ceo ag teacht.",qs:[
-  {p:"Is é an sliabh is airde i ___ na nGall.",who:"Claire",o:["nDún","Dún","dhún"],e:"After i, the noun is eclipsed: i nDún na nGall."},
-  {p:"Shroich muid barr an ___!",who:"Maeve",o:["tsléibhe","sliabh","sléibhe"],e:"Genitive of a masculine noun starting with s after an: an tsléibhe."},
-  {p:"Bhí ceo ann, mar sin ní ___ muid an radharc.",who:"Ciara",o:["fhaca","fheic","bhfaca"],e:"Ní fhaca: irregular past of feic, lenited after ní."},
-  {p:"___ sléibhteoir maith í Claire.",who:"Daidí",o:["Is","Tá","Bhí sí"],e:"Use the copula is to classify: Is sléibhteoir í."},
-  {p:"Bhí muid ar ais ag an gcarr ag a ___ a chlog.",who:"Maeve",o:["trí","thrí","dtrí"],e:"Telling time: a trí a chlog, no mutation on the number."}
- ]},
- {name:"An Seisiún is Faide ar Domhan",short:"Seisiún",scene:"Teach an tábhairne, a naoi a chlog. Fidil, feadóg, bodhrán. Ní stopfaidh sé go deo.",clock:true,qs:[
-  {p:"Thóg fear na gcaipíní amach an ___.",who:"Claire",o:["fhidil","fidil","bhfidil"],e:"Fidil is feminine, so it is lenited after an."},
-  {p:"Sheinn siad seacht ___ i ndiaidh a chéile.",who:"Ciara",o:["bport","phort","port"],e:"Numbers 7–10 eclipse: seacht bport."},
-  {p:"An seinneann sibh féin? “Ní ___.”",who:"Fear na feadóige",o:["sheinneann","seinneann","sheinn"],e:"Present tense negative: ní + séimhiú."},
-  {p:"Tá tuirse an domhain ___.",who:"Na trí deirfiúracha",o:["orainn","oraibh","orthu"],e:"Ar + sinn = orainn."},
-  {p:"___ muid abhaile nuair a bheidh an port seo thart.",who:"Maeve, ag a ceathair ar maidin",o:["Rachaidh","Téann","Chuaigh"],e:"Future of téigh is rachaidh. Nobody believes her."}
- ]}
+  {p:"___ amach as an uisce!",who:"Daidí",o:["Téigí","Téigh","Téann"],e:"Imperative plural of téigh: téigí."}]},
+ {name:"Suas an Earagail",short:"Earagail",theme:"mountain",item:"fraoch",hazard:"sheep",
+  scene:"An sliabh is airde sa chontae. Bróga siúil, ceo, agus caoirigh nach mbogfaidh.",
+  finish:"Ciara: “Is fiú é. Níl radharc ar bith ann, ach is fiú é.”",qs:[
+  {p:"Is é an sliabh is airde i ___ na nGall.",who:"Claire",o:["nDún","Dún","dhún"],e:"After i, the noun is eclipsed."},
+  {p:"Shroich muid barr an ___!",who:"Maeve",o:["tsléibhe","sliabh","sléibhe"],e:"Masculine genitive in s after an: an tsléibhe."},
+  {p:"Bhí ceo ann, mar sin ní ___ muid an radharc.",who:"Ciara",o:["fhaca","fheic","bhfaca"],e:"Irregular past: ní fhaca."},
+  {p:"___ sléibhteoir maith í Claire.",who:"Daidí",o:["Is","Tá","Bhí sí"],e:"The copula is classifies: Is sléibhteoir í."},
+  {p:"Bhí muid ar ais ag a ___ a chlog.",who:"Maeve",o:["trí","thrí","dtrí"],e:"Telling time: a trí a chlog, no mutation."}]},
+ {name:"An Seisiún is Faide ar Domhan",short:"Seisiún",theme:"pub",item:"nóta",hazard:"bodhran",
+  scene:"An teach tábhairne, a naoi a chlog. Fidil, feadóg, bodhrán. Ní stopfaidh sé go deo.",
+  finish:"Fear an fheidil: “Ceann amháin eile…”",clock:true,qs:[
+  {p:"Thóg an ceoltóir amach an ___.",who:"Claire",o:["fhidil","fidil","bhfidil"],e:"Fidil is feminine: séimhiú after an."},
+  {p:"Sheinn siad seacht ___ i ndiaidh a chéile.",who:"Ciara",o:["bport","phort","port"],e:"7–10 eclipse: seacht bport."},
+  {p:"An seinneann sibh féin? “Ní ___.”",who:"Fear na feadóige",o:["sheinneann","seinneann","sheinn"],e:"Present negative: ní + séimhiú."},
+  {p:"Tá tuirse an domhain ___.",who:"Na deirfiúracha",o:["orainn","oraibh","orthu"],e:"Ar + sinn = orainn."},
+  {p:"___ muid abhaile nuair a bheidh an port seo thart.",who:"Maeve, 4 ar maidin",o:["Rachaidh","Téann","Chuaigh"],e:"Future of téigh: rachaidh. Nobody believes her."}]}
 ];
-const OK=["Ceart!","Go hiontach!","Maith sibh!","Sin é!","Ar fheabhas!"];
-const NO=["Ó, a Mhuire!","Beagnach.","Mícheart, faraor."];
-const DAD_OK=["Daidí nods from the corner.","Daidí looks up from the Irish News, impressed.","Daidí says nothing, which is high praise."];
-const DAD_NO=["Daidí sighs into his tea.","Daidí mutters something about the Leaving Cert.","Daidí pretends he didn't hear that."];
-const CLO=[
- "Oh my God, tá sé a ceathair ar maidin i mBoston. Fine. Ní hé an ceann seo é…",
- "Siobhán, half asleep: “Like, definitely not that one.”",
- "“Ciara, we're twins. How do I know this and you don't? Ní hé sin é.”"
-];
+const DAD_OK=["Daidí nods from the corner.","Daidí lowers the Donegal News, impressed.","Daidí says nothing. High praise."];
+const DAD_NO=["Daidí sighs into his tea.","Daidí mutters about the Leaving Cert.","Daidí pretends he didn't see that."];
+const DAD_BUMP={dog:"Daidí: “He only wants the brack.”",crab:"Daidí: “Watch your toes!”",sheep:"Daidí: “Go round the sheep, not through it.”",bodhran:"Daidí: “Mind the bodhrán!”"};
+const SIOB=["Siobhán, Boston, 4am: “Oh my God. Fine. Not that one.”","Siobhán: “Ciara, we're twins. How do I know this and you don't?”","Siobhán: “Like, definitely not that one. Going back to sleep.”"];
 
-let S;
-function fresh(){return{stage:0,q:0,score:0,calls:3,hint:true,answered:false,picked:null,removed:[],order:null,tally:[0,0,0,0],started:false,ended:false,callMsg:"",showHint:false}}
-function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// ---------- world ----------
+const WH=300, GROUND=246, VIEWW=440;
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+let scale=1, viewW=VIEWW;
+let offY=0;
+function resize(){
+  const w=cv.parentElement.clientWidth;
+  scale=Math.min(w/VIEWW,1.4);
+  viewW=w/scale;
+  const h=Math.round(Math.max(WH*scale,Math.min(innerHeight*0.55,w*1.1,560)));
+  offY=h/scale-WH;
+  const dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); cv.style.height=h+"px";
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,0,dpr*scale*offY);
+}
+addEventListener("resize",resize);
+
+let G; // game state
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const pick=a=>a[Math.random()*a.length|0];
+
+function buildLevel(si){
+  const st=STAGES[si], L={ground:[],plats:[],gates:[],haz:[],items:[],finish:0,stage:si};
+  let x=-300, segStart=-300;
+  st.qs.forEach((q,i)=>{
+    const run=i===0?420:400;
+    // items and a hazard on the run
+    L.items.push({x:x+(i===0?400:140),y:GROUND-58,got:false},{x:x+260,y:GROUND-72,got:false});
+    if(i>0) L.haz.push({a:x+150,b:x+300,x:x+220,dir:1,sp:38+si*6});
+    x+=run;
+    const gapS=x+60, gapE=gapS+380;
+    L.ground.push([segStart,gapS]);
+    const order=shuffle(q.o);
+    const g={q,signX:x,gapS,gapE,solved:false,firstTry:true,respawn:x-10,plats:[]};
+    order.forEach((o,k)=>{const p={x:gapS+20+k*120,y:GROUND-46,w:100,h:14,text:o,ok:o===q.o[0],gone:false,fall:0,vy:0,glow:0,gate:g};g.plats.push(p);L.plats.push(p)});
+    L.gates.push(g);
+    x=gapE; segStart=gapE;
+  });
+  L.haz.push({a:x+80,b:x+220,x:x+150,dir:-1,sp:44+si*6});
+  L.items.push({x:x+120,y:GROUND-62,got:false});
+  L.finish=x+300; L.ground.push([segStart,x+700]);
+  return L;
+}
+
+function fresh(){return{stage:0,score:0,tally:[0,0,0,0],items:0,calls:3,hint:true,lead:0,mode:"title",t:0}}
+function startStage(){
+  const L=buildLevel(G.stage);
+  G.L=L; G.hint=true; G.gi=0;
+  G.p={x:-200,y:GROUND-40,vx:0,vy:0,w:18,h:40,on:true,face:1,inv:0,walk:0};
+  G.trail=[]; for(let i=0;i<40;i++)G.trail.push({x:-200,y:GROUND-40,w:0,on:true,f:1}); G.cam=-260; G.notes=[];
+  showBanner();
+}
+
+// ---------- input ----------
+const keys={l:false,r:false,j:false};
+function bindPad(id,k){const b=document.getElementById(id);
+  const on=e=>{e.preventDefault();keys[k]=true;b.classList.add("held");if(k==="j")G.jumpQ=true;try{b.setPointerCapture(e.pointerId)}catch(_){}};
+  const off=e=>{keys[k]=false;b.classList.remove("held")};
+  b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointercancel",off);b.addEventListener("lostpointercapture",off);
+  b.addEventListener("contextmenu",e=>e.preventDefault());}
+bindPad("left","l");bindPad("right","r");bindPad("jump","j");
+addEventListener("keydown",e=>{if(e.repeat&&e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+  if(e.key==="ArrowLeft"||e.key==="a")keys.l=true;
+  if(e.key==="ArrowRight"||e.key==="d")keys.r=true;
+  if((e.key===" "||e.key==="ArrowUp"||e.key==="w")&&G.mode==="play"){keys.j=true;G.jumpQ=true;e.preventDefault()}});
+addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.l=false;if(e.key==="ArrowRight"||e.key==="d")keys.r=false;if(e.key===" "||e.key==="ArrowUp"||e.key==="w")keys.j=false});
+
+// ---------- UI ----------
 const $=id=>document.getElementById(id);
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-let best=0;try{best=+localStorage.getItem("rnf-best")||0}catch(e){}
+let toastT=0;
+function toast(s){const t=$("toast");t.textContent=s;t.style.opacity=1;toastT=2.6}
+function curGate(){return G.L&&G.L.gates.find(g=>!g.solved)}
+function showBanner(note,cls){
+  const g=curGate(), b=$("banner");
+  if(G.mode!=="play"||!g){b.hidden=true;return}
+  const near=G.p.x>g.signX-160;
+  if(!near&&!note){b.hidden=true;return}
+  b.hidden=false;
+  b.innerHTML=`<p class="prompt">${g.q.p.replace("___",'<span class="gap">?</span>')}</p><p class="who">— ${g.q.who} · léim ar an bhfreagra ceart</p>${note?`<p class="note ${cls}">${note}</p>`:""}`;
+  G.bannerNote=note||"";
+}
+function hud(){
+  $("score").textContent=G.score+"/20";
+  const it=STAGES[G.stage]?STAGES[G.stage].item:"";
+  $("items").textContent=G.items+" "+(G.mode==="end"?"bailithe":it);
+  $("stages").innerHTML=STAGES.map((s,i)=>`<div class="st ${i<G.stage||G.mode==="end"?"done":""} ${i===G.stage&&G.mode!=="end"?"on":""}">${s.short}</div>`).join("");
+  const g=G.mode==="play"&&curGate();
+  $("call").textContent=`Glaoigh ar Shiobhán (${G.calls})`;
+  $("call").disabled=!(g&&G.calls>0&&G.p.x>g.signX-160&&g.plats.some(p=>!p.ok&&!p.gone));
+  $("hint").disabled=!(g&&G.hint&&G.p.x>g.signX-160);
+  const c=$("clock");
+  if(STAGES[G.stage]&&STAGES[G.stage].clock&&G.mode==="play"){
+    const L=G.L, f=Math.max(0,Math.min(1,(G.p.x+200)/(L.finish+200)));
+    const m=21*60+Math.round(f*7*60), h=Math.floor(m/60)%24;
+    c.hidden=false;c.textContent=String(h).padStart(2,"0")+":"+String(m%60).padStart(2,"0")+" · port "+(7+Math.round(f*96));
+  } else c.hidden=true;
+}
+$("call").onclick=()=>{const g=curGate();if(!g||!G.calls)return;const w=g.plats.filter(p=>!p.ok&&!p.gone);if(!w.length)return;
+  G.calls--;G.callT=3.5;const p=pick(w);p.gone=true;p.fall=0.01;showBanner(SIOB[2-G.calls]||pick(SIOB),"tip");hud()};
+$("hint").onclick=()=>{const g=curGate();if(!g||!G.hint)return;G.hint=false;showBanner("Leid Dhaidí: "+g.q.e,"tip");hud()};
 
-function cur(){return STAGES[S.stage].qs[S.q]}
-function speaker(){const w=cur().who;return SIS.findIndex(s=>w.startsWith(s.n))}
-
-function renderChrome(){
-  $("score").textContent=S.score+(S.score===1?" pointe":" pointí");
-  $("stages").innerHTML=STAGES.map((st,i)=>`<div class="st ${i<S.stage||S.ended?'done':''} ${i===S.stage&&!S.ended?'on':''}">${st.short}</div>`).join("");
-  const sp=S.started&&!S.ended?speaker():-1;
-  $("cast").innerHTML=SIS.map((s,i)=>`<div class="sis ${i===sp?'speak':''}"><div class="face" style="background:${s.c}">${s.n[0]}</div>${s.n}</div>`).join("")+
-   `<div class="dad"><span>Daidí ag faire</span><svg class="eye" viewBox="0 0 30 18" aria-hidden="true"><path d="M1 9 Q15 -4 29 9 Q15 22 1 9Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="9" r="4" fill="currentColor"/></svg></div>`;
+function overlay(html){$("panel").innerHTML=html;$("overlay").hidden=false}
+function closeOverlay(){$("overlay").hidden=true}
+function titleScreen(){
+  G.mode="title";
+  let best=0;try{best=+localStorage.getItem("rnf-best")||0}catch(e){}
+  overlay(`<h2>Fáilte go Rann na Feirste</h2>
+   <p>Tá Claire, Maeve agus Ciara ar cuairt sa Ghaeltacht. Tá Daidí ag faire orthu. Tá Siobhán, leathchúpla Chiara, i mBoston, agus is féidir glaoch uirthi trí huaire.</p>
+   <p class="muted">Siúil ar dheis. Ag gach bearna tá trí phlanc: léim ar an bhfreagra ceart. Imíonn an ceann mícheart.</p>
+   <p class="muted">Cé a bheidh chun tosaigh?</p>
+   <div class="picks">${SIS.map((s,i)=>`<button class="who-btn" data-i="${i}" aria-pressed="${i===G.lead}"><i style="background:${s.c}"></i>${s.n}</button>`).join("")}</div>
+   ${best?`<p class="muted">An scór is fearr: ${best}/20</p>`:""}
+   <button class="btn" id="go">Ar aghaidh linn</button>`);
+  $("panel").querySelectorAll(".who-btn").forEach(b=>b.onclick=()=>{G.lead=+b.dataset.i;$("panel").querySelectorAll(".who-btn").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+  $("go").onclick=()=>stageIntro();
+}
+function stageIntro(){
+  G.mode="intro";startStage();
+  const s=STAGES[G.stage];
+  overlay(`<h2>${s.name}</h2><p>${s.scene}</p><p class="muted">Tasc ${G.stage+1} de 4 · cúig cheist</p><button class="btn" id="go">Tosaigh</button>`);
+  $("go").onclick=()=>{closeOverlay();G.mode="play";G.jumpQ=false;hud()};hud();
+}
+function stageDone(){
+  G.mode="done";const s=STAGES[G.stage];
+  overlay(`<h2>Maith sibh!</h2><p>${s.finish}</p><div class="rows"><div class="row"><span>${s.name}</span><b>${G.tally[G.stage]}/5</b></div></div>
+   <button class="btn" id="go">${G.stage<3?"An chéad tasc eile":"Críochnaigh"}</button>`);
+  $("go").onclick=()=>{if(G.stage<3){G.stage++;stageIntro()}else endScreen()};
+}
+function endScreen(){
+  G.mode="end";$("banner").hidden=true;
+  try{const b=+localStorage.getItem("rnf-best")||0;if(G.score>b)localStorage.setItem("rnf-best",G.score)}catch(e){}
+  const msg=G.score>=18?"Daidí is telling the whole pub about you.":G.score>=13?"Bean an Tí wants you back next summer.":G.score>=8?"Daidí says it's a start, and orders another mineral.":"Siobhán says you're worse than her, and she lives in Boston.";
+  overlay(`<h2>Slán abhaile!</h2><p>${msg}</p><div class="rows">${STAGES.map((s,i)=>`<div class="row"><span>${s.name}</span><b>${G.tally[i]}/5</b></div>`).join("")}
+   <div class="row"><span>Iomlán</span><b>${G.score}/20</b></div><div class="row"><span>Rudaí bailithe</span><b>${G.items}</b></div></div>
+   <p class="muted">Glaonna go Boston: ${3-G.calls}</p><button class="btn" id="go">Arís!</button>`);
+  $("go").onclick=()=>{const lead=G.lead;G=fresh();G.lead=lead;stageIntro()};hud();
 }
 
-function clockTime(){const m=21*60+S.q*107+(S.answered?40:0);const h=Math.floor(m/60)%24,mm=m%60;return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0")}
-
-function render(){
-  renderChrome();
-  const c=$("card");
-  if(!S.started){
-    c.innerHTML=`<p class="stagename">Fáilte go dtí an Ghaeltacht</p>
-    <p class="scene">Tá Claire, Maeve agus Ciara ar cuairt i Rann na Feirste. Tá Daidí ag coinneáil súil orthu. Tá Siobhán, leathchúpla Chiara, i mBoston, agus is féidir glaoch uirthi trí huaire má bhíonn sibh i bponc.</p>
-    <p class="scene">Ceithre thasc: tae agus bairín breac, snámh san Atlantach, an Earagail, agus an seisiún is faide ar domhan. Fiche ceist ghramadaí.</p>
-    ${best?`<p class="scene">An scór is fearr go dtí seo: <b>${best}/20</b></p>`:""}
-    <button class="btn" id="go">Ar aghaidh linn</button>`;
-    $("go").onclick=()=>{S.started=true;newQ();render()};return;
+// ---------- physics ----------
+const GRAV=1350, SPEED=150, JUMPV=440;
+function groundAt(x){return G.L.ground.some(([a,b])=>x>=a&&x<=b)}
+function update(dt){
+  G.t+=dt; if(G.callT>0)G.callT-=dt; if(toastT>0){toastT-=dt;if(toastT<=0)$("toast").style.opacity=0}
+  const L=G.L; if(!L)return;
+  // falling planks and hazards animate even when paused
+  L.plats.forEach(p=>{if(p.fall>0){p.vy+=GRAV*dt*0.6;p.y+=p.vy*dt;p.fall+=dt}if(p.glow>0)p.glow-=dt});
+  L.haz.forEach(h=>{h.x+=h.dir*h.sp*dt;if(h.x>h.b){h.x=h.b;h.dir=-1}if(h.x<h.a){h.x=h.a;h.dir=1}});
+  if(G.mode!=="play")return;
+  const P=G.p;
+  P.vx=(keys.r?SPEED:0)-(keys.l?SPEED:0);
+  if(P.vx)P.face=Math.sign(P.vx);
+  if(G.jumpQ&&P.on){P.vy=-JUMPV;P.on=false}
+  G.jumpQ=false;
+  if(P.knock){P.vx=P.knock;P.knock*=0.9;if(Math.abs(P.knock)<20)P.knock=0}
+  const g=curGate();
+  let nx=P.x+P.vx*dt;
+  if(g&&nx>g.gapE-8)nx=g.gapE-8; // closed gate
+  if(nx<-290)nx=-290;
+  if(nx>L.finish+40)nx=L.finish+40;
+  P.x=nx;
+  const prevB=P.y+P.h;
+  P.vy+=GRAV*dt; P.y+=P.vy*dt;
+  const bot=P.y+P.h; P.on=false;
+  if(P.vy>=0){
+    if(prevB<=GROUND+1&&bot>=GROUND&&groundAt(P.x)){P.y=GROUND-P.h;P.vy=0;P.on=true}
+    for(const p of L.plats){
+      if(p.gone&&p.fall>0.15)continue;
+      if(prevB<=p.y+1&&bot>=p.y&&P.x+P.w/2>p.x&&P.x-P.w/2<p.x+p.w){P.y=p.y-P.h;P.vy=0;P.on=true;land(p);break}
+    }
   }
-  if(S.ended){
-    const msg=S.score>=18?"Daidí is telling the whole pub about you.":S.score>=13?"Bean an Tí wants you back next summer.":S.score>=8?"Daidí says it's a start, and orders another mineral.":"Siobhán says you're worse than her, and she lives in Boston.";
-    c.className="card end";
-    c.innerHTML=`<h2>Slán abhaile!</h2><p class="scene">${msg}</p>
-    <div class="rows">${STAGES.map((st,i)=>`<div class="row"><span>${st.name}</span><b>${S.tally[i]}/5</b></div>`).join("")}
-    <div class="row"><span>Iomlán</span><b>${S.score}/20</b></div></div>
-    <p class="scene">Glaonna go Boston a úsáideadh: ${3-S.calls}</p>
-    <button class="btn" id="again">Arís!</button>`;
-    $("again").onclick=()=>{S=fresh();S.started=true;newQ();render()};return;
-  }
-  c.className="card";
-  const st=STAGES[S.stage],q=cur();
-  const isRight=o=>o===q.o[0];
-  let h="";
-  if(S.q===0&&!S.answered) h+=`<p class="stagename">${st.name}</p><p class="scene">${st.scene}</p>`;
-  else h+=`<p class="stagename">${st.name}</p>`;
-  h+=`<div class="qnum"><span>Ceist ${S.q+1} de 5</span>${st.clock?`<span>Am: <span class="clock">${clockTime()}</span> · Port ${S.q*11+7} de ∞</span>`:""}</div>`;
-  const shown=S.answered?q.p.replace("___",`<span class="gap">${q.o[0]}</span>`):q.p.replace("___",'<span class="gap">&nbsp;</span>');
-  h+=`<p class="prompt">${shown}</p><p class="who">— ${q.who}</p>`;
-  h+=`<div class="opts">${S.order.map((o,i)=>{
-    let cls="opt";
-    if(S.answered){if(isRight(o))cls+=" right";else if(o===S.picked)cls+=" wrong"}
-    else if(S.removed.includes(o))cls+=" gone";
-    return `<button class="${cls}" data-i="${i}" ${S.answered||S.removed.includes(o)?"disabled":""}>${o}</button>`}).join("")}</div>`;
-  if(S.showHint&&!S.answered) h+=`<div class="call"><b>Leid Dhaidí:</b> ${q.e}<small>One hint per task.</small></div>`;
-  if(S.callMsg&&!S.answered) h+=`<div class="call">${S.callMsg}<small>Glaonna fágtha: ${S.calls}</small></div>`;
-  if(S.answered){
-    const ok=S.picked===q.o[0];
-    h+=`<div class="fb ${ok?'ok':'no'}"><b>${ok?pick(OK):pick(NO)}</b><p>${q.e}</p><p class="dadline">${ok?pick(DAD_OK):pick(DAD_NO)}</p></div>`;
-    const last=S.q===4;
-    h+=`<button class="btn" id="next">${last?(S.stage===3?"Críochnaigh":"Ar aghaidh go dtí an chéad tasc eile"):"An chéad cheist eile"}</button>`;
+  if(P.on&&P.vx)P.walk+=dt*10;
+  // fell into the gap
+  if(P.y>WH+40){const gg=curGate();P.x=gg?gg.respawn:P.x-100;P.y=GROUND-P.h-40;P.vy=0;P.inv=1;G.trail=G.trail.map(()=>({x:P.x,y:P.y,w:0,on:true,f:1}))}
+  // hazards
+  if(P.inv>0)P.inv-=dt;
+  for(const h of L.haz){if(P.inv<=0&&Math.abs(h.x-P.x)<20&&P.y+P.h>GROUND-22){P.knock=(P.x<h.x?-1:1)*320;P.vy=-300;P.on=false;P.inv=1.2;toast(DAD_BUMP[STAGES[G.stage].hazard])}}
+  // items
+  for(const it of L.items){if(!it.got&&Math.abs(it.x-P.x)<18&&Math.abs(it.y-(P.y+P.h/2))<28){it.got=true;G.items++;hud()}}
+  // banner on approach
+  const gg=curGate();
+  if(gg){const near=P.x>gg.signX-160;if(near!==G.wasNear){G.wasNear=near;showBanner();hud()}}
+  // finish
+  if(!gg&&P.x>=L.finish)stageDone();
+  // trail for followers
+  G.trail.unshift({x:P.x,y:P.y,w:P.walk,on:P.on,f:P.face});if(G.trail.length>40)G.trail.pop();
+  // camera
+  const target=P.x-viewW*0.32; G.cam+=(target-G.cam)*Math.min(1,dt*6);
+}
+function land(p){
+  const g=p.gate; if(g.solved||p.gone)return;
+  if(p.ok){
+    g.solved=true;p.glow=1.2;
+    if(g.firstTry){G.score++;G.tally[G.stage]++}
+    g.plats.forEach(q=>{if(q!==p&&!q.gone){q.gone=true;q.fall=0.01}});
+    G.L.ground.push([g.gapS,g.gapE]);
+    G.wasNear=false;
+    toast((g.firstTry?"Ceart! ":"Sin é! ")+pick(DAD_OK));
+    const next=curGate(); $("banner").hidden=true;
+    setTimeout(()=>{if(G.mode==="play"){if(next&&G.p.x>next.signX-160)showBanner()}},50);
+    hud();
   } else {
-    h+=`<div class="tools"><button class="btn alt" id="call" ${S.calls&&S.removed.length===0?"":"disabled"}>Glaoigh ar Shiobhán (${S.calls})</button><button class="btn alt" id="hint" ${S.hint&&!S.showHint?"":"disabled"}>Leid ó Dhaidí</button></div>`;
+    g.firstTry=false;p.gone=true;p.fall=0.01;
+    showBanner(`Ní hé “${p.text}” é. ${g.q.e}`,"no");
+    toast(pick(DAD_NO));
   }
-  c.innerHTML=h;
-  c.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(S.order[+b.dataset.i]));
-  if($("next"))$("next").onclick=next;
-  if($("call"))$("call").onclick=call;
-  if($("hint"))$("hint").onclick=()=>{S.hint=false;S.showHint=true;render()};
 }
 
-function newQ(){S.order=shuffle(cur().o);S.answered=false;S.picked=null;S.removed=[];S.callMsg="";S.showHint=false}
-function answer(o){S.picked=o;S.answered=true;if(o===cur().o[0]){S.score++;S.tally[S.stage]++}render()}
-function call(){const wrongs=cur().o.slice(1).filter(o=>!S.removed.includes(o));if(!wrongs.length||!S.calls)return;S.calls--;S.removed.push(pick(wrongs));S.callMsg=CLO[2-S.calls]||pick(CLO);render()}
-function next(){
-  if(S.q<4){S.q++}else if(S.stage<3){S.stage++;S.q=0;S.hint=true}else{S.ended=true;
-    try{if(S.score>best){best=S.score;localStorage.setItem("rnf-best",best)}}catch(e){}}
-  if(!S.ended)newQ();render();window.scrollTo({top:0,behavior:"smooth"});
+// ---------- drawing ----------
+const TH={
+ kitchen:{sky:"#efe6d2",ground:"#8d8578",groundTop:"#a59d8f",pit:"#7a4a22",pitTop:"#a8692e"},
+ beach:{sky:"#a9d3e4",ground:"#e3cf9c",groundTop:"#efdfb2",pit:"#1f6f8a",pitTop:"#5fb3c9"},
+ mountain:{sky:"#c9d6dc",ground:"#5a4a3c",groundTop:"#7b5b84",pit:"#3b2e22",pitTop:"#54402e"},
+ pub:{sky:"#3a2418",ground:"#5a3a24",groundTop:"#7a5233",pit:"#14100c",pitTop:"#e8dcc0"}
+};
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function drawBG(th,cam){
+  const t=TH[th];ctx.fillStyle=t.sky;ctx.fillRect(0,-offY-4,viewW,WH+offY+8);
+  if(th==="kitchen"){
+    // whitewashed wall, window, dresser, range, parallax 0.5
+    const o=-cam*0.5;
+    ctx.fillStyle="#e4d8bf";ctx.fillRect(0,GROUND-6,viewW,6);
+    for(let k=Math.floor((cam*0.5-200)/520);k<Math.floor((cam*0.5+viewW+200)/520)+1;k++){
+      const bx=o+k*520;
+      // window with sea
+      ctx.fillStyle="#6a4a2c";ctx.fillRect(bx+40,70,90,80);ctx.fillStyle="#a9d3e4";ctx.fillRect(bx+46,76,78,40);ctx.fillStyle="#2f7f93";ctx.fillRect(bx+46,116,78,28);
+      ctx.fillStyle="#6a4a2c";ctx.fillRect(bx+83,76,4,68);ctx.fillRect(bx+46,108,78,3);
+      // dresser
+      ctx.fillStyle="#2f5f86";ctx.fillRect(bx+190,96,110,150);ctx.fillStyle="#24496a";ctx.fillRect(bx+196,104,98,60);
+      for(let r=0;r<2;r++)for(let c=0;c<4;c++){ctx.fillStyle="#f3efe4";ctx.beginPath();ctx.arc(bx+210+c*24,118+r*28,9,0,7);ctx.fill();ctx.strokeStyle="#2f5f86";ctx.lineWidth=2;ctx.beginPath();ctx.arc(bx+210+c*24,118+r*28,5,0,7);ctx.stroke()}
+      ctx.fillStyle="#24496a";ctx.fillRect(bx+196,176,46,62);ctx.fillRect(bx+248,176,46,62);
+      // range
+      ctx.fillStyle="#26282a";ctx.fillRect(bx+360,150,110,96);ctx.fillStyle="#3a3d40";ctx.fillRect(bx+366,158,98,14);
+      ctx.fillStyle="#c0392b";ctx.beginPath();ctx.arc(bx+400,146,12,Math.PI,0);ctx.fill();ctx.fillRect(bx+388,146,24,6); // kettle
+      ctx.fillStyle="#d9a21b";ctx.fillRect(bx+372,190,40,30);
+    }
+  } else if(th==="beach"){
+    ctx.fillStyle="#f6f1d8";ctx.beginPath();ctx.arc(viewW*0.8,52,22,0,7);ctx.fill();
+    // islands far
+    ctx.fillStyle="#6e8f8a";const o=-cam*0.1;
+    for(let k=-1;k<4;k++){const bx=((o+k*360)%1440+1440)%1440-360;ctx.beginPath();ctx.ellipse(bx,150,90,18,0,Math.PI,0);ctx.fill()}
+    ctx.fillStyle="#2f7f93";ctx.fillRect(0,150,viewW,GROUND-150);
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;
+    for(let r=0;r<4;r++){ctx.beginPath();const yy=165+r*20,off=(G.t*20*(r+1)-cam*(0.2+r*0.1))%40;for(let x=-40;x<viewW+40;x+=40){ctx.moveTo(x-off,yy);ctx.quadraticCurveTo(x-off+10,yy-5,x-off+20,yy)}ctx.stroke()}
+  } else if(th==="mountain"){
+    const o=-cam*0.12;
+    const mx=((o+520)%1600+1600)%1600-300;
+    ctx.fillStyle="#9aa6ad";ctx.beginPath();ctx.moveTo(mx-260,GROUND);ctx.lineTo(mx,40);ctx.lineTo(mx+230,GROUND);ctx.fill();
+    ctx.fillStyle="#e9ece9";ctx.beginPath();ctx.moveTo(mx-30,80);ctx.lineTo(mx,40);ctx.lineTo(mx+26,78);ctx.lineTo(mx+8,70);ctx.lineTo(mx-8,84);ctx.fill();
+    const o2=-cam*0.35;ctx.fillStyle="#6b5a72";
+    ctx.beginPath();ctx.moveTo(0,GROUND);for(let x=0;x<=viewW+40;x+=40){ctx.lineTo(x,GROUND-50-22*Math.sin((x-o2)/90))}ctx.lineTo(viewW,GROUND);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.35)";for(let k=0;k<3;k++){const xx=((G.t*12+k*260-cam*0.6)%(viewW+300)+viewW+300)%(viewW+300)-150;ctx.beginPath();ctx.ellipse(xx,120+k*30,120,14,0,0,7);ctx.fill()}
+  } else {
+    // pub: panelled wall, shelves, musicians
+    const o=-cam*0.5;
+    ctx.fillStyle="#4a2e1e";ctx.fillRect(0,GROUND-90,viewW,90);
+    for(let k=Math.floor((cam*0.5-200)/480);k<Math.floor((cam*0.5+viewW+200)/480)+1;k++){
+      const bx=o+k*480;
+      ctx.fillStyle="#2a1a10";ctx.fillRect(bx+20,60,160,8);ctx.fillRect(bx+20,100,160,8);
+      for(let i=0;i<8;i++){ctx.fillStyle=["#2f6b3a","#7a2f20","#c99a3a","#3b4f7a"][i%4];ctx.fillRect(bx+28+i*19,40,10,20);ctx.fillRect(bx+28+i*19,80,10,20)}
+      // musicians: fiddler, bodhrán, whistle
+      const bob=Math.sin(G.t*8+k)*2;
+      [[260,"#1b120c"],[330,"#1b120c"],[400,"#1b120c"]].forEach(([mx],j)=>{
+        const x=bx+mx;ctx.fillStyle="#1b120c";ctx.beginPath();ctx.arc(x,GROUND-70+bob*(j%2?1:-1),12,0,7);ctx.fill();
+        ctx.fillRect(x-12,GROUND-58,24,40);
+        if(j===1){ctx.fillStyle="#d8c79c";ctx.beginPath();ctx.ellipse(x+16,GROUND-42,10,14,0,0,7);ctx.fill()}
+        if(j===0){ctx.strokeStyle="#8a4b22";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+6,GROUND-62);ctx.lineTo(x+26,GROUND-74);ctx.stroke()}
+        if(j===2){ctx.strokeStyle="#c0c4c8";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+8,GROUND-66);ctx.lineTo(x+26,GROUND-52);ctx.stroke()}
+      });
+    }
+    // floating notes
+    if(Math.random()<0.06)G.notes.push({x:cam+Math.random()*viewW,y:GROUND-90,v:20+Math.random()*20,a:1});
+    ctx.font="bold 18px serif";
+    G.notes.forEach(n=>{n.y-=n.v*0.016;n.a-=0.004;ctx.fillStyle=`rgba(232,184,67,${Math.max(0,n.a)})`;ctx.fillText("♪",n.x-cam,n.y)});
+    G.notes=G.notes.filter(n=>n.a>0);
+  }
+}
+function drawGround(th,cam){
+  const t=TH[th];
+  // pits first (whole width), then ground segments over them
+  ctx.fillStyle=t.pit;ctx.fillRect(0,GROUND+14,viewW,WH-GROUND);
+  ctx.fillStyle=t.pitTop;
+  if(th==="pub"){ctx.fillRect(0,GROUND+14,viewW,5)}
+  else if(th==="beach"||th==="kitchen"){ctx.beginPath();for(let x=-20;x<viewW+20;x+=20){const yy=GROUND+16+Math.sin((x+cam)/18+G.t*3)*2;ctx.rect(x,yy,14,3)}ctx.fill()}
+  else {ctx.fillStyle="#f3f1ea";for(let x=((-cam)%37+37)%37;x<viewW;x+=37){ctx.beginPath();ctx.arc(x,GROUND+22+(x%3)*3,2.5,0,7);ctx.fill()}}
+  for(const [a,b] of G.L.ground){
+    const x1=Math.max(-10,a-cam),x2=Math.min(viewW+10,b-cam);if(x2<=x1)continue;
+    ctx.fillStyle=t.ground;ctx.fillRect(x1,GROUND,x2-x1,WH-GROUND);
+    ctx.fillStyle=t.groundTop;ctx.fillRect(x1,GROUND,x2-x1,6);
+    if(th==="kitchen"){ctx.strokeStyle="rgba(0,0,0,.15)";ctx.lineWidth=1;for(let x=Math.ceil((a)/40)*40;x<b;x+=40){const sx=x-cam;if(sx>x1&&sx<x2){ctx.beginPath();ctx.moveTo(sx,GROUND+6);ctx.lineTo(sx,WH);ctx.stroke()}}}
+    if(th==="mountain"){ctx.fillStyle="#8e6a99";for(let x=Math.ceil(a/23)*23;x<b;x+=23){const sx=x-cam;if(sx>x1&&sx<x2){ctx.beginPath();ctx.arc(sx,GROUND+1,4,0,7);ctx.fill()}}}
+  }
+}
+function drawGate(g,cam,th){
+  // signpost
+  const sx=g.signX-cam;
+  if(sx>-60&&sx<viewW+60){
+    ctx.fillStyle="#6a4a2c";ctx.fillRect(sx-2,GROUND-50,4,50);
+    ctx.fillStyle=g.solved?"#2f7a3d":"#fbfbf8";rr(sx-22,GROUND-66,44,22,4);ctx.fill();
+    ctx.fillStyle=g.solved?"#fff":"#1f2a2c";ctx.font="bold 14px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(g.solved?"✓":"?",sx,GROUND-55);
+  }
+  // closed gate on far side
+  const gx=g.gapE-cam;
+  if(!g.solved&&gx>-40&&gx<viewW+40){
+    ctx.fillStyle="#3d3226";ctx.fillRect(gx-3,GROUND-74,6,74);ctx.fillRect(gx+19,GROUND-74,6,74);
+    ctx.fillStyle="#b9a27a";for(let i=0;i<4;i++)ctx.fillRect(gx-3,GROUND-66+i*16,28,5);
+  }
+  for(const p of g.plats){
+    const x=p.x-cam;if(x>viewW+20||x+p.w<-20||p.y>WH+20)continue;
+    ctx.save();
+    if(p.fall>0){ctx.globalAlpha=Math.max(0,1-p.fall*1.3);ctx.translate(x+p.w/2,p.y);ctx.rotate(p.fall*(p.ok?0:1.2));ctx.translate(-(x+p.w/2),-p.y)}
+    // supports
+    if(p.fall===0){ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(x+12,p.y+p.h,4,GROUND+14-p.y-p.h);ctx.fillRect(x+p.w-16,p.y+p.h,4,GROUND+14-p.y-p.h)}
+    ctx.fillStyle=p.glow>0?"#5fbf73":(th==="pub"?"#b58a52":"#c49a62");rr(x,p.y,p.w,p.h+12,5);ctx.fill();
+    ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(x+3,p.y+p.h+6,p.w-6,2);
+    ctx.fillStyle="#1f160e";ctx.textAlign="center";ctx.textBaseline="middle";
+    let fs=15;ctx.font=`700 ${fs}px 'Alegreya Sans',sans-serif`;while(ctx.measureText(p.text).width>p.w-8&&fs>9){fs--;ctx.font=`700 ${fs}px 'Alegreya Sans',sans-serif`}
+    ctx.fillText(p.text,x+p.w/2,p.y+p.h/2+5);
+    ctx.restore();
+  }
+}
+function drawHazard(h,cam,kind){
+  const x=h.x-cam,y=GROUND;if(x<-40||x>viewW+40)return;
+  ctx.save();ctx.translate(x,y);if(h.dir<0)ctx.scale(-1,1);
+  const b=Math.abs(Math.sin(G.t*10))*2;
+  if(kind==="dog"){ // collie
+    ctx.fillStyle="#1b1b1b";rr(-14,-18-b,26,12,6);ctx.fill();ctx.fillStyle="#f4f1ea";rr(4,-17-b,8,10,4);ctx.fill();
+    ctx.fillStyle="#1b1b1b";ctx.beginPath();ctx.arc(14,-22-b,6,0,7);ctx.fill();ctx.fillStyle="#f4f1ea";ctx.fillRect(15,-22-b,6,4);
+    ctx.fillStyle="#1b1b1b";ctx.fillRect(-12,-7,3,7);ctx.fillRect(6,-7,3,7);ctx.beginPath();ctx.moveTo(-14,-16-b);ctx.lineTo(-22,-22-b);ctx.lineTo(-14,-12-b);ctx.fill();
+  } else if(kind==="crab"){
+    ctx.fillStyle="#d2532e";ctx.beginPath();ctx.ellipse(0,-7-b,12,7,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(-14,-12-b,4,0,7);ctx.arc(14,-12-b,4,0,7);ctx.fill();
+    ctx.strokeStyle="#d2532e";ctx.lineWidth=2;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*5,-3);ctx.lineTo(i*8,0);ctx.stroke()}
+    ctx.fillStyle="#111";ctx.fillRect(-4,-15-b,2,3);ctx.fillRect(2,-15-b,2,3);
+  } else if(kind==="sheep"){
+    ctx.fillStyle="#f2efe6";for(const [dx,dy] of [[-8,-16],[0,-19],[8,-16],[-4,-12],[5,-12]]){ctx.beginPath();ctx.arc(dx,dy-b,7,0,7);ctx.fill()}
+    ctx.fillStyle="#2a2a2a";ctx.beginPath();ctx.ellipse(16,-16-b,5,7,0,0,7);ctx.fill();ctx.fillRect(-8,-7,3,7);ctx.fillRect(6,-7,3,7);
+    ctx.fillStyle="#3c6fb4";ctx.fillRect(-6,-22-b,6,4); // blue paint mark
+  } else { // rolling bodhrán
+    ctx.rotate(G.t*6*(h.dir||1));ctx.fillStyle="#d8c79c";ctx.beginPath();ctx.arc(0,-13,13,0,7);ctx.fill();
+    ctx.strokeStyle="#6a4a2c";ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle="#7b4f86";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,-13);ctx.lineTo(6,-13);ctx.moveTo(0,-19);ctx.lineTo(0,-7);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawItem(it,cam,kind){
+  if(it.got)return;const x=it.x-cam,y=it.y+Math.sin(G.t*3+it.x)*3;if(x<-20||x>viewW+20)return;
+  ctx.save();ctx.translate(x,y);
+  if(kind==="bairín"){ctx.fillStyle="#9a5a24";rr(-9,-7,18,14,4);ctx.fill();ctx.fillStyle="#3a1e0e";for(const [a,b] of [[-4,-2],[3,1],[-1,3],[5,-3]]){ctx.fillRect(a,b,2,2)}}
+  else if(kind==="sliogán"){ctx.fillStyle="#f2c6b4";ctx.beginPath();ctx.moveTo(0,8);ctx.arc(0,0,9,Math.PI*1.1,Math.PI*1.9);ctx.closePath();ctx.fill();ctx.strokeStyle="#c98a76";ctx.lineWidth=1;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(i*3.5,-6);ctx.stroke()}}
+  else if(kind==="fraoch"){ctx.strokeStyle="#4b6b3a";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,9);ctx.lineTo(0,-8);ctx.stroke();ctx.fillStyle="#a35fb4";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(i%2?3:-3,-7+i*3,2.6,0,7);ctx.fill()}}
+  else {ctx.fillStyle="#e8b843";ctx.font="bold 22px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("♫",0,0)}
+  ctx.restore();
+}
+function drawGirl(x,foot,s,walk,on,face,alpha){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,foot);ctx.scale(face*1.25,1.25);
+  const L=s.tall?17:12, sw=on?Math.sin(walk)*5:3, top=-(L+16);
+  ctx.fillStyle="#2b2e36";ctx.fillRect(-5+sw*0.4,-L,4,L);ctx.fillRect(1-sw*0.4,-L,4,L);
+  ctx.fillStyle="#3a2a20";ctx.fillRect(-6+sw*0.4,-2,6,2);ctx.fillRect(0-sw*0.4,-2,6,2);
+  const hy=top-5;
+  // hair behind
+  ctx.fillStyle=s.h;
+  if(s.style==="long"){rr(-9,hy-2,11,26,4);ctx.fill()}
+  if(s.style==="shoulder"){rr(-9,hy-2,10,14,4);ctx.fill()}
+  ctx.fillStyle=s.c;rr(-8,top,16,16,4);ctx.fill();
+  ctx.fillStyle="#f1cdb0";ctx.beginPath();ctx.arc(0,hy,7,0,7);ctx.fill();
+  ctx.fillStyle=s.h;
+  if(s.style==="curly"){for(const [dx,dy] of [[-6,-5],[-2,-8],[3,-8],[6,-5],[-8,0],[-7,4],[-4,-6]]){ctx.beginPath();ctx.arc(dx,hy+dy,3.4,0,7);ctx.fill()}}
+  else {ctx.beginPath();ctx.arc(-1,hy-1,7.5,Math.PI*0.95,Math.PI*2.02);ctx.fill();ctx.fillRect(-8,hy-1,4,s.style==="long"?10:8)}
+  ctx.fillStyle="#1f2a2c";ctx.fillRect(3,hy-1,2,2);
+  ctx.restore();
+}
+function drawPhone(){
+  if(!G.callT||G.callT<=0)return;
+  const a=Math.min(1,G.callT), w=74,h=96, x=viewW-w-10, y=-offY+92+Math.max(0,offY*0.2);
+  ctx.save();ctx.globalAlpha=a;
+  ctx.fillStyle="#1d2122";rr(x,y,w,h,12);ctx.fill();
+  ctx.fillStyle="#cfe3ec";rr(x+5,y+12,w-10,h-24,6);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.rect(x+5,y+12,w-10,h-24);ctx.clip();
+  drawGirl(x+w/2,y+h-4,SIOBHAN,0,true,1,1);ctx.restore();
+  ctx.fillStyle="#fbfbf8";ctx.font="700 9px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("Boston 04:12",x+w/2,y+7);ctx.fillText("Siobhán",x+w/2,y+h-6);
+  ctx.restore();
+}
+function drawDad(cam){
+  // Daidí on a bench near the start, flat cap, keeping an eye
+  const x=-250-cam;if(x<-60||x>viewW+60)return;
+  ctx.fillStyle="#6a4a2c";ctx.fillRect(x-20,GROUND-14,44,5);ctx.fillRect(x-18,GROUND-9,4,9);ctx.fillRect(x+18,GROUND-9,4,9);
+  ctx.fillStyle="#3c4a3a";rr(x-8,GROUND-36,16,22,4);ctx.fill();
+  ctx.fillStyle="#f1cdb0";ctx.beginPath();ctx.arc(x,GROUND-42,7,0,7);ctx.fill();
+  ctx.fillStyle="#5a4d3c";ctx.beginPath();ctx.ellipse(x+2,GROUND-47,9,3.5,0,0,7);ctx.fill();
+  ctx.fillStyle="#fbfbf8";rr(x+10,GROUND-30,12,9,2);ctx.fill(); // cup of tea / paper
+  ctx.fillStyle="#1f2a2c";ctx.font="600 10px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.fillText("Daidí",x,GROUND-58);
+}
+function drawFinish(cam,th){
+  const x=G.L.finish-cam;if(x<-80||x>viewW+80)return;
+  const label={kitchen:"Bean an Tí",beach:"Tuáillí",mountain:"An Barr",pub:"Abhaile"}[th];
+  ctx.fillStyle="#6a4a2c";ctx.fillRect(x-2,GROUND-80,4,80);
+  ctx.fillStyle="#d9a21b";ctx.beginPath();ctx.moveTo(x+2,GROUND-80);ctx.lineTo(x+40,GROUND-70);ctx.lineTo(x+2,GROUND-60);ctx.fill();
+  ctx.fillStyle="#fbfbf8";rr(x-34,GROUND-104,68,18,4);ctx.fill();
+  ctx.fillStyle="#1f2a2c";ctx.font="700 11px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,x,GROUND-95);
+}
+function draw(){
+  if(!G.L){ctx.fillStyle="#a9d3e4";ctx.fillRect(0,-offY,viewW,WH+offY);return}
+  const th=STAGES[G.stage].theme, cam=G.cam;
+  drawBG(th,cam); drawGround(th,cam); drawDad(cam); drawFinish(cam,th);
+  G.L.gates.forEach(g=>drawGate(g,cam,th));
+  G.L.items.forEach(it=>drawItem(it,cam,STAGES[G.stage].item));
+  G.L.haz.forEach(h=>drawHazard(h,cam,STAGES[G.stage].hazard));
+  // followers then lead
+  const others=[0,1,2].filter(i=>i!==G.lead);
+  [[others[1],26],[others[0],13]].forEach(([si,d])=>{const tr=G.trail[Math.min(d,G.trail.length-1)];if(tr)drawGirl(tr.x-cam-(d>13?4:2),tr.y+G.p.h,SIS[si],tr.w,tr.on,tr.f,0.95)});
+  const P=G.p; const blink=P.inv>0&&Math.floor(P.inv*12)%2;
+  drawGirl(P.x-cam,P.y+P.h,SIS[G.lead],P.walk,P.on,P.face,blink?0.35:1);
+  drawPhone();
 }
 
-window.claude?.hot?.snapshot?.(()=>S);
-function start(d){S=d&&d.stage!==undefined?d:fresh();render()}
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('../sw.js').catch(() => {});
-}
+let last=performance.now();
+function loop(now){const dt=Math.min(0.033,(now-last)/1000);last=now;if(G)update(dt);if(G)draw();requestAnimationFrame(loop)}
+
+function boot(){resize();G=fresh();startStage();G.cam=-260;titleScreen();hud();requestAnimationFrame(loop)}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{}).catch(()=>{});
+boot();
+if('serviceWorker' in navigator && location.protocol === 'https:'){navigator.serviceWorker.register('../sw.js').catch(()=>{})}
 </script>
-<p style="text-align:center;margin-top:18px"><a href="../" style="color:var(--muted)">Na cluichí eile</a></p>
 </body>
 </html>
