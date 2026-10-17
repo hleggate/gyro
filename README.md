@@ -40,3 +40,10 @@ Push electrons through a phosphorus-doped silicon bar, 100 µm long and 10 µm a
 
 - `electrons/carrier.js`: carrier density, mobility, saturation and heating model, plus the Monte Carlo parameters
 - `electrons/index.html`: crystal view, charts and levels
+
+## Turas go Rann na Feirste (`ranafast/`)
+
+An Irish grammar game for fluent speakers. Claire, Maeve and Ciara visit Rann na Feirste while Daidí watches; Ciara's twin Siobhán can be phoned in Boston to strike out a wrong answer. Four tasks of five questions: tea and barm brack, a swim in the Atlantic, climbing the Earagail and the longest trad session on earth. Covers séimhiú, urú, the genitive, the copula, prepositional pronouns, numbers and verb tenses, with Ulster forms where they differ.
+
+- `ranafast/index.html`: questions, story and game
+

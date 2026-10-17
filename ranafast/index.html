@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ga">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turas go Rann na Feirste</title>
+<meta name="description" content="Cluiche gramadaí: triúr deirfiúracha i Rann na Feirste.">
+<meta name="theme-color" content="#7b4f86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rann na Feirste">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@1,500&display=swap">
+<style>
+/* Layout: one phone-width card on a Donegal hillside — slate, heather, Atlantic green; uncial only for stage names */
+:root{
+  --bg:#e9ebe6; --paper:#fbfbf8; --ink:#1f2a2c; --muted:#5d6a69;
+  --heather:#7b4f86; --sea:#1f6f6a; --gorse:#d9a21b; --line:#d3d8d2;
+  --good:#2f7a3d; --bad:#b0432f; --goodbg:#e3f1e3; --badbg:#f7e4df;
+  --display:"Uncial Antiqua", Georgia, serif;
+  --body:"Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --voice:"Alegreya", Georgia, serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1b; --paper:#1e2627; --ink:#e7ece9; --muted:#9aa8a5;
+  --heather:#c093cc; --sea:#5fbcb3; --gorse:#e8b843; --line:#33403f;
+  --good:#7ccf89; --bad:#ef8e78; --goodbg:#1f3424; --badbg:#3a2420; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1b; --paper:#1e2627; --ink:#e7ece9; --muted:#9aa8a5;
+  --heather:#c093cc; --sea:#5fbcb3; --gorse:#e8b843; --line:#33403f;
+  --good:#7ccf89; --bad:#ef8e78; --goodbg:#1f3424; --badbg:#3a2420; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 28px}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.hill{height:46px;border-radius:12px;overflow:hidden;background:var(--sea)}
+.hill svg{display:block;width:100%;height:100%}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+h1{font-family:var(--display);font-weight:400;font-size:1.55rem;margin:0;line-height:1.1;text-wrap:balance}
+.score{font-variant-numeric:tabular-nums;font-weight:700;color:var(--sea);white-space:nowrap}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.st{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:4px solid var(--line);padding-top:5px}
+.st.on{color:var(--ink);border-color:var(--heather)}
+.st.done{border-color:var(--sea)}
+.cast{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sis{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.75rem;color:var(--muted)}
+.face{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;transition:transform .25s}
+.sis.speak .face{transform:translateY(-4px);box-shadow:0 0 0 3px var(--gorse)}
+.sis.speak{color:var(--ink)}
+.dad{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);text-align:right}
+.eye{width:30px;height:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.stagename{font-family:var(--display);font-size:1.25rem;color:var(--heather);margin:0}
+.scene{margin:0;color:var(--muted)}
+.qnum{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.prompt{font-family:var(--voice);font-style:italic;font-size:1.3rem;margin:0;line-height:1.35}
+.prompt .gap{display:inline-block;min-width:3.2em;border-bottom:2px solid var(--heather);font-style:normal;color:var(--heather)}
+.who{font-size:.85rem;color:var(--muted);margin:-8px 0 0}
+.opts{display:grid;gap:8px}
+.opt{font:inherit;font-size:1.08rem;text-align:left;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--sea)}
+.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--gorse);outline-offset:2px}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--good);background:var(--goodbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt.gone{opacity:.3;text-decoration:line-through}
+.fb{border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.fb.ok{background:var(--goodbg)} .fb.no{background:var(--badbg)}
+.fb b{font-size:1.05rem}
+.fb p{margin:0}
+.dadline{font-family:var(--voice);font-style:italic;color:var(--muted)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font:inherit;font-weight:700;padding:11px 12px;border-radius:10px;border:0;cursor:pointer;background:var(--sea);color:var(--paper)}
+.btn.alt{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:500;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:default}
+.call{border-left:4px solid var(--gorse);padding:10px 12px;background:var(--bg);border-radius:0 10px 10px 0;font-size:.95rem}
+.call small{display:block;color:var(--muted);font-variant-numeric:tabular-nums}
+.clock{font-variant-numeric:tabular-nums;color:var(--heather);font-weight:700}
+.end h2{font-family:var(--display);font-weight:400;font-size:1.6rem;margin:0;color:var(--heather)}
+.rows{display:grid;gap:6px}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:6px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.face{transition:none}}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="hill" aria-hidden="true">
+    <svg viewBox="0 0 520 46" preserveAspectRatio="none">
+      <path d="M0 46 L0 30 Q60 24 120 30 L210 32 L262 4 L300 30 Q380 26 520 34 L520 46Z" fill="var(--heather)" opacity=".85"/>
+      <path d="M262 4 L270 9 L256 10Z" fill="var(--paper)"/>
+      <path d="M0 46 L0 40 Q130 34 260 40 T520 38 L520 46Z" fill="var(--ink)" opacity=".35"/>
+    </svg>
+  </div>
+  <header>
+    <h1>Turas go Rann na Feirste</h1>
+    <div class="score" id="score">0 pointe</div>
+  </header>
+  <div class="stages" id="stages"></div>
+  <div class="cast" id="cast"></div>
+  <main class="card" id="card" aria-live="polite"></main>
+</div>
+
+<script>
+const SIS=[{n:"Claire",c:"#7b4f86"},{n:"Maeve",c:"#1f6f6a"},{n:"Ciara",c:"#b0672b"}];
+const STAGES=[
+ {name:"Tae agus Bairín Breac",short:"Tae",scene:"Tá Bean an Tí ag fanacht libh sa chistin. Ná diúltaigh don tae.",qs:[
+  {p:"Suígí síos, ___!",who:"Bean an Tí",o:["a chailíní","a cailíní","a gcailíní"],e:"Vocative: a + séimhiú. A plural like cailíní is lenited too."},
+  {p:"Cuir bainne ___, le do thoil.",who:"Claire",o:["sa tae","sa thae","san tae"],e:"After sa, d/t/s are not lenited (dentals rule). San is only before a vowel or fh."},
+  {p:"D'ól Daidí ___ tae.",who:"Bean an Tí",o:["trí chupán","trí cupáin","trí gcupán"],e:"Numbers 2–6 take séimhiú and the singular noun."},
+  {p:"___ Ciara dhá phíosa bairín.",who:"Maeve",o:["D'ith","Ith","Ní ith"],e:"Past tense of a verb starting with a vowel takes d'."},
+  {p:"Fuair mé an fáinne ___!",who:"Ciara",o:["sa bhairín","sa bairín","sa mbairín"],e:"In Ulster Irish sa lenites: sa bhairín. The ring means a wedding within the year."}
+ ]},
+ {name:"Snámh san Fharraige",short:"Farraige",scene:"Síos chuig an trá. Tá an Atlantach ag fanacht, agus níl sé te.",qs:[
+  {p:"Tá an fharraige ___!",who:"Maeve",o:["an-fhuar","an fuar","an-bhfuar"],e:"The prefix an- lenites: an-fhuar."},
+  {p:"Tá an t-uisce níos ___ ná mar a cheap mé.",who:"Claire",o:["fuaire","fuar","fhuaire"],e:"Comparative of fuar is fuaire, with no séimhiú after níos."},
+  {p:"Tá eagla ___ roimh na smugairlí róin.",who:"Ciara, faoi Mhaeve",o:["uirthi","air","orthu"],e:"Eagla ar: ar + í = uirthi."},
+  {p:"Rith siad isteach ___ go tapa.",who:"Daidí",o:["san uisce","sa uisce","sa tuisce"],e:"Sa becomes san before a vowel."},
+  {p:"___ amach as an uisce, tá sibh gorm!",who:"Daidí",o:["Téigí","Téigh","Téann"],e:"Imperative plural of téigh is téigí."}
+ ]},
+ {name:"Suas an Earagail",short:"Earagail",scene:"An sliabh is airde i gContae Dhún na nGall. Bróga siúil orthu, agus ceo ag teacht.",qs:[
+  {p:"Is é an sliabh is airde i ___ na nGall.",who:"Claire",o:["nDún","Dún","dhún"],e:"After i, the noun is eclipsed: i nDún na nGall."},
+  {p:"Shroich muid barr an ___!",who:"Maeve",o:["tsléibhe","sliabh","sléibhe"],e:"Genitive of a masculine noun starting with s after an: an tsléibhe."},
+  {p:"Bhí ceo ann, mar sin ní ___ muid an radharc.",who:"Ciara",o:["fhaca","fheic","bhfaca"],e:"Ní fhaca: irregular past of feic, lenited after ní."},
+  {p:"___ sléibhteoir maith í Claire.",who:"Daidí",o:["Is","Tá","Bhí sí"],e:"Use the copula is to classify: Is sléibhteoir í."},
+  {p:"Bhí muid ar ais ag an gcarr ag a ___ a chlog.",who:"Maeve",o:["trí","thrí","dtrí"],e:"Telling time: a trí a chlog, no mutation on the number."}
+ ]},
+ {name:"An Seisiún is Faide ar Domhan",short:"Seisiún",scene:"Teach an tábhairne, a naoi a chlog. Fidil, feadóg, bodhrán. Ní stopfaidh sé go deo.",clock:true,qs:[
+  {p:"Thóg fear na gcaipíní amach an ___.",who:"Claire",o:["fhidil","fidil","bhfidil"],e:"Fidil is feminine, so it is lenited after an."},
+  {p:"Sheinn siad seacht ___ i ndiaidh a chéile.",who:"Ciara",o:["bport","phort","port"],e:"Numbers 7–10 eclipse: seacht bport."},
+  {p:"An seinneann sibh féin? “Ní ___.”",who:"Fear na feadóige",o:["sheinneann","seinneann","sheinn"],e:"Present tense negative: ní + séimhiú."},
+  {p:"Tá tuirse an domhain ___.",who:"Na trí deirfiúracha",o:["orainn","oraibh","orthu"],e:"Ar + sinn = orainn."},
+  {p:"___ muid abhaile nuair a bheidh an port seo thart.",who:"Maeve, ag a ceathair ar maidin",o:["Rachaidh","Téann","Chuaigh"],e:"Future of téigh is rachaidh. Nobody believes her."}
+ ]}
+];
+const OK=["Ceart!","Go hiontach!","Maith sibh!","Sin é!","Ar fheabhas!"];
+const NO=["Ó, a Mhuire!","Beagnach.","Mícheart, faraor."];
+const DAD_OK=["Daidí nods from the corner.","Daidí looks up from the Irish News, impressed.","Daidí says nothing, which is high praise."];
+const DAD_NO=["Daidí sighs into his tea.","Daidí mutters something about the Leaving Cert.","Daidí pretends he didn't hear that."];
+const CLO=[
+ "Oh my God, tá sé a ceathair ar maidin i mBoston. Fine. Ní hé an ceann seo é…",
+ "Siobhán, half asleep: “Like, definitely not that one.”",
+ "“Ciara, we're twins. How do I know this and you don't? Ní hé sin é.”"
+];
+
+let S;
+function fresh(){return{stage:0,q:0,score:0,calls:3,hint:true,answered:false,picked:null,removed:[],order:null,tally:[0,0,0,0],started:false,ended:false,callMsg:"",showHint:false}}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let best=0;try{best=+localStorage.getItem("rnf-best")||0}catch(e){}
+
+function cur(){return STAGES[S.stage].qs[S.q]}
+function speaker(){const w=cur().who;return SIS.findIndex(s=>w.startsWith(s.n))}
+
+function renderChrome(){
+  $("score").textContent=S.score+(S.score===1?" pointe":" pointí");
+  $("stages").innerHTML=STAGES.map((st,i)=>`<div class="st ${i<S.stage||S.ended?'done':''} ${i===S.stage&&!S.ended?'on':''}">${st.short}</div>`).join("");
+  const sp=S.started&&!S.ended?speaker():-1;
+  $("cast").innerHTML=SIS.map((s,i)=>`<div class="sis ${i===sp?'speak':''}"><div class="face" style="background:${s.c}">${s.n[0]}</div>${s.n}</div>`).join("")+
+   `<div class="dad"><span>Daidí ag faire</span><svg class="eye" viewBox="0 0 30 18" aria-hidden="true"><path d="M1 9 Q15 -4 29 9 Q15 22 1 9Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="9" r="4" fill="currentColor"/></svg></div>`;
+}
+
+function clockTime(){const m=21*60+S.q*107+(S.answered?40:0);const h=Math.floor(m/60)%24,mm=m%60;return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0")}
+
+function render(){
+  renderChrome();
+  const c=$("card");
+  if(!S.started){
+    c.innerHTML=`<p class="stagename">Fáilte go dtí an Ghaeltacht</p>
+    <p class="scene">Tá Claire, Maeve agus Ciara ar cuairt i Rann na Feirste. Tá Daidí ag coinneáil súil orthu. Tá Siobhán, leathchúpla Chiara, i mBoston, agus is féidir glaoch uirthi trí huaire má bhíonn sibh i bponc.</p>
+    <p class="scene">Ceithre thasc: tae agus bairín breac, snámh san Atlantach, an Earagail, agus an seisiún is faide ar domhan. Fiche ceist ghramadaí.</p>
+    ${best?`<p class="scene">An scór is fearr go dtí seo: <b>${best}/20</b></p>`:""}
+    <button class="btn" id="go">Ar aghaidh linn</button>`;
+    $("go").onclick=()=>{S.started=true;newQ();render()};return;
+  }
+  if(S.ended){
+    const msg=S.score>=18?"Daidí is telling the whole pub about you.":S.score>=13?"Bean an Tí wants you back next summer.":S.score>=8?"Daidí says it's a start, and orders another mineral.":"Siobhán says you're worse than her, and she lives in Boston.";
+    c.className="card end";
+    c.innerHTML=`<h2>Slán abhaile!</h2><p class="scene">${msg}</p>
+    <div class="rows">${STAGES.map((st,i)=>`<div class="row"><span>${st.name}</span><b>${S.tally[i]}/5</b></div>`).join("")}
+    <div class="row"><span>Iomlán</span><b>${S.score}/20</b></div></div>
+    <p class="scene">Glaonna go Boston a úsáideadh: ${3-S.calls}</p>
+    <button class="btn" id="again">Arís!</button>`;
+    $("again").onclick=()=>{S=fresh();S.started=true;newQ();render()};return;
+  }
+  c.className="card";
+  const st=STAGES[S.stage],q=cur();
+  const isRight=o=>o===q.o[0];
+  let h="";
+  if(S.q===0&&!S.answered) h+=`<p class="stagename">${st.name}</p><p class="scene">${st.scene}</p>`;
+  else h+=`<p class="stagename">${st.name}</p>`;
+  h+=`<div class="qnum"><span>Ceist ${S.q+1} de 5</span>${st.clock?`<span>Am: <span class="clock">${clockTime()}</span> · Port ${S.q*11+7} de ∞</span>`:""}</div>`;
+  const shown=S.answered?q.p.replace("___",`<span class="gap">${q.o[0]}</span>`):q.p.replace("___",'<span class="gap">&nbsp;</span>');
+  h+=`<p class="prompt">${shown}</p><p class="who">— ${q.who}</p>`;
+  h+=`<div class="opts">${S.order.map((o,i)=>{
+    let cls="opt";
+    if(S.answered){if(isRight(o))cls+=" right";else if(o===S.picked)cls+=" wrong"}
+    else if(S.removed.includes(o))cls+=" gone";
+    return `<button class="${cls}" data-i="${i}" ${S.answered||S.removed.includes(o)?"disabled":""}>${o}</button>`}).join("")}</div>`;
+  if(S.showHint&&!S.answered) h+=`<div class="call"><b>Leid Dhaidí:</b> ${q.e}<small>One hint per task.</small></div>`;
+  if(S.callMsg&&!S.answered) h+=`<div class="call">${S.callMsg}<small>Glaonna fágtha: ${S.calls}</small></div>`;
+  if(S.answered){
+    const ok=S.picked===q.o[0];
+    h+=`<div class="fb ${ok?'ok':'no'}"><b>${ok?pick(OK):pick(NO)}</b><p>${q.e}</p><p class="dadline">${ok?pick(DAD_OK):pick(DAD_NO)}</p></div>`;
+    const last=S.q===4;
+    h+=`<button class="btn" id="next">${last?(S.stage===3?"Críochnaigh":"Ar aghaidh go dtí an chéad tasc eile"):"An chéad cheist eile"}</button>`;
+  } else {
+    h+=`<div class="tools"><button class="btn alt" id="call" ${S.calls&&S.removed.length===0?"":"disabled"}>Glaoigh ar Shiobhán (${S.calls})</button><button class="btn alt" id="hint" ${S.hint&&!S.showHint?"":"disabled"}>Leid ó Dhaidí</button></div>`;
+  }
+  c.innerHTML=h;
+  c.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(S.order[+b.dataset.i]));
+  if($("next"))$("next").onclick=next;
+  if($("call"))$("call").onclick=call;
+  if($("hint"))$("hint").onclick=()=>{S.hint=false;S.showHint=true;render()};
+}
+
+function newQ(){S.order=shuffle(cur().o);S.answered=false;S.picked=null;S.removed=[];S.callMsg="";S.showHint=false}
+function answer(o){S.picked=o;S.answered=true;if(o===cur().o[0]){S.score++;S.tally[S.stage]++}render()}
+function call(){const wrongs=cur().o.slice(1).filter(o=>!S.removed.includes(o));if(!wrongs.length||!S.calls)return;S.calls--;S.removed.push(pick(wrongs));S.callMsg=CLO[2-S.calls]||pick(CLO);render()}
+function next(){
+  if(S.q<4){S.q++}else if(S.stage<3){S.stage++;S.q=0;S.hint=true}else{S.ended=true;
+    try{if(S.score>best){best=S.score;localStorage.setItem("rnf-best",best)}}catch(e){}}
+  if(!S.ended)newQ();render();window.scrollTo({top:0,behavior:"smooth"});
+}
+
+window.claude?.hot?.snapshot?.(()=>S);
+function start(d){S=d&&d.stage!==undefined?d:fresh();render()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('../sw.js').catch(() => {});
+}
+</script>
+<p style="text-align:center;margin-top:18px"><a href="../" style="color:var(--muted)">Na cluichí eile</a></p>
+</body>
+</html>
