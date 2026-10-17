@@ -179,11 +179,11 @@ function buildLevel(si){
     L.items.push({x:x+(i===0?400:140),y:GROUND-58,got:false},{x:x+260,y:GROUND-72,got:false});
     if(i>0) L.haz.push({a:x+150,b:x+300,x:x+220,dir:1,sp:38+si*6});
     x+=run;
-    const gapS=x+60, gapE=gapS+380;
+    const gapS=x+60, gapE=gapS+330;
     L.ground.push([segStart,gapS]);
     const order=shuffle(q.o);
     const g={q,signX:x,gapS,gapE,solved:false,firstTry:true,respawn:x-10,plats:[]};
-    order.forEach((o,k)=>{const p={x:gapS+20+k*120,y:GROUND-46,w:100,h:14,text:o,ok:o===q.o[0],gone:false,fall:0,vy:0,glow:0,gate:g};g.plats.push(p);L.plats.push(p)});
+    order.forEach((o,k)=>{const p={x:gapS+14+k*104,y:GROUND-46,w:94,h:14,text:o,ok:o===q.o[0],gone:false,fall:0,vy:0,glow:0,gate:g};g.plats.push(p);L.plats.push(p)});
     L.gates.push(g);
     x=gapE; segStart=gapE;
   });
@@ -351,7 +351,7 @@ function update(dt){
   G.trail.unshift({x:P.x,y:P.y,w:P.walk,on:P.on,f:P.face});if(G.trail.length>40)G.trail.pop();
   // camera
   let target=P.x-viewW*0.32; const cg=curGate();
-  if(cg&&P.x>cg.signX-200&&P.x<cg.gapE)target=Math.min(Math.max(target,cg.gapE+10-viewW),P.x-20);
+  if(cg&&P.x>cg.signX-200&&P.x<cg.gapE)target=Math.min(Math.max(target,cg.gapE+6-viewW),P.x-12);
   G.cam+=(target-G.cam)*Math.min(1,dt*6);
 }
 function land(p){
