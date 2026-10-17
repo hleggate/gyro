@@ -195,7 +195,7 @@ function buildLevel(si){
 
 function fresh(){return{stage:0,score:0,tally:[0,0,0,0],items:0,calls:3,hint:true,lead:0,mode:"title",t:0}}
 function startStage(){
-  const L=buildLevel(G.stage);
+  const L=buildLevel(G.stage); G.leap=null;
   G.L=L; G.hint=true; G.gi=0;
   G.p={x:-200,y:GROUND-40,vx:0,vy:0,w:18,h:40,on:true,face:1,inv:0,walk:0};
   G.trail=[]; for(let i=0;i<40;i++)G.trail.push({x:-200,y:GROUND-40,w:0,on:true,f:1}); G.cam=-260; G.notes=[];
@@ -216,6 +216,16 @@ addEventListener("keydown",e=>{if(e.repeat&&e.key!=="ArrowLeft"&&e.key!=="ArrowR
   if((e.key===" "||e.key==="ArrowUp"||e.key==="w")&&G.mode==="play"){keys.j=true;G.jumpQ=true;e.preventDefault()}});
 addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.l=false;if(e.key==="ArrowRight"||e.key==="d")keys.r=false;if(e.key===" "||e.key==="ArrowUp"||e.key==="w")keys.j=false});
 
+// tap a plank to leap onto it
+cv.addEventListener("pointerdown",e=>{
+  if(!G||G.mode!=="play"||G.leap)return;
+  const r=cv.getBoundingClientRect(), wx=(e.clientX-r.left)/scale+G.cam, wy=(e.clientY-r.top)/scale-offY;
+  const g=curGate(); if(!g||G.p.x<g.signX-200)return;
+  const p=g.plats.find(p=>!p.gone&&wx>p.x-10&&wx<p.x+p.w+10&&wy>p.y-60&&wy<p.y+50);
+  if(!p)return; e.preventDefault();
+  const P=G.p; G.leap={x0:P.x,y0:P.y,x1:p.x+p.w/2,y1:p.y-P.h,t:0,dur:0.55,p};
+  P.face=p.x+p.w/2>=P.x?1:-1;
+});
 // ---------- UI ----------
 const $=id=>document.getElementById(id);
 let toastT=0;
@@ -227,7 +237,7 @@ function showBanner(note,cls){
   const near=G.p.x>g.signX-160;
   if(!near&&!note){b.hidden=true;return}
   b.hidden=false;
-  b.innerHTML=`<p class="prompt">${g.q.p.replace("___",'<span class="gap">?</span>')}</p><p class="who">— ${g.q.who} · léim ar an bhfreagra ceart</p>${note?`<p class="note ${cls}">${note}</p>`:""}`;
+  b.innerHTML=`<p class="prompt">${g.q.p.replace("___",'<span class="gap">?</span>')}</p><p class="who">— ${g.q.who} · tapáil an planc ceart</p>${note?`<p class="note ${cls}">${note}</p>`:""}`;
   G.bannerNote=note||"";
 }
 function hud(){
@@ -257,7 +267,7 @@ function titleScreen(){
   let best=0;try{best=+localStorage.getItem("rnf-best")||0}catch(e){}
   overlay(`<h2>Fáilte go Rann na Feirste</h2>
    <p>Tá Claire, Maeve agus Ciara ar cuairt sa Ghaeltacht. Tá Daidí ag faire orthu. Tá Siobhán, leathchúpla Chiara, i mBoston, agus is féidir glaoch uirthi trí huaire.</p>
-   <p class="muted">Siúil ar dheis. Ag gach bearna tá trí phlanc: léim ar an bhfreagra ceart. Imíonn an ceann mícheart.</p>
+   <p class="muted">Siúil ar dheis. Ag gach bearna tá trí phlanc. Tapáil an freagra ceart agus léimfidh sí air. Imíonn an ceann mícheart.</p>
    <p class="muted">Cé a bheidh chun tosaigh?</p>
    <div class="picks">${SIS.map((s,i)=>`<button class="who-btn" data-i="${i}" aria-pressed="${i===G.lead}"><i style="background:${s.c}"></i>${s.n}</button>`).join("")}</div>
    ${best?`<p class="muted">An scór is fearr: ${best}/20</p>`:""}
@@ -298,6 +308,11 @@ function update(dt){
   L.haz.forEach(h=>{h.x+=h.dir*h.sp*dt;if(h.x>h.b){h.x=h.b;h.dir=-1}if(h.x<h.a){h.x=h.a;h.dir=1}});
   if(G.mode!=="play")return;
   const P=G.p;
+  if(G.leap){const l=G.leap;l.t+=dt;const f=Math.min(1,l.t/l.dur);
+    P.x=l.x0+(l.x1-l.x0)*f; P.y=l.y0+(l.y1-l.y0)*f-Math.sin(f*Math.PI)*70; P.walk+=dt*10; P.on=false;
+    if(f>=1){G.leap=null;P.y=l.y1;P.vy=0;P.on=true;land(l.p)}
+    G.trail.unshift({x:P.x,y:P.y,w:P.walk,on:false,f:P.face});G.trail.pop();
+    G.cam+=(P.x-viewW*0.32-G.cam)*Math.min(1,dt*6); return}
   P.vx=(keys.r?SPEED:0)-(keys.l?SPEED:0);
   if(P.vx)P.face=Math.sign(P.vx);
   if(G.jumpQ&&P.on){P.vy=-JUMPV;P.on=false}
@@ -335,7 +350,9 @@ function update(dt){
   // trail for followers
   G.trail.unshift({x:P.x,y:P.y,w:P.walk,on:P.on,f:P.face});if(G.trail.length>40)G.trail.pop();
   // camera
-  const target=P.x-viewW*0.32; G.cam+=(target-G.cam)*Math.min(1,dt*6);
+  let target=P.x-viewW*0.32; const cg=curGate();
+  if(cg&&P.x>cg.signX-200&&P.x<cg.gapE)target=Math.min(Math.max(target,cg.gapE+10-viewW),P.x-20);
+  G.cam+=(target-G.cam)*Math.min(1,dt*6);
 }
 function land(p){
   const g=p.gate; if(g.solved||p.gone)return;
