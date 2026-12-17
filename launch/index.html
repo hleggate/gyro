@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>J's RAF Launch</title>
+<meta name="description" content="Launch the old RAF rescue boat from the Holyhead slipway, fish the Irish Sea and rescue pilots before sunset.">
+<meta name="theme-color" content="#2c4a7c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RAF Launch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+/* Layout: HUD strip, daylight bar, the sea on a canvas, thumb controls below. RAF blue-grey, Irish Sea, oilskin yellow. */
+:root{
+  --bg:#e8ecef; --paper:#fbfcfd; --ink:#1d2733; --muted:#5b6876; --line:#d0d7de;
+  --raf:#2c4a7c; --sea:#1f6f8a; --gold:#e8b520; --red:#c0392b;
+  --body:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#121820; --paper:#1c2530; --ink:#e6ecf2; --muted:#98a6b5; --line:#2f3b48;
+  --raf:#8fb0e6; --sea:#5fb8d0; --gold:#f0c444; --red:#ef8e78; color-scheme:dark}}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;
+  padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));padding-block:10px 18px;
+  overscroll-behavior:none}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:1.1rem;font-weight:800;margin:0;line-height:1.1;color:var(--raf);flex:1;min-width:0;letter-spacing:.01em}
+h1 small{display:block;font-size:.72rem;font-weight:500;color:var(--muted);letter-spacing:.04em}
+.pill{font-variant-numeric:tabular-nums;font-weight:700;font-size:.85rem;padding:3px 10px;border-radius:99px;background:var(--paper);border:1px solid var(--line);white-space:nowrap}
+.pill.score{color:var(--raf)}
+.day{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.daybar{flex:1;height:10px;border-radius:99px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+.daybar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#f08a3c,var(--gold));border-radius:99px}
+.stagebox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#7dc3f0;touch-action:none}
+canvas{display:block;width:100%}
+.toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);max-width:92%;background:rgba(18,26,36,.86);color:#f6f3e8;
+  font-weight:600;font-size:.92rem;padding:6px 14px;border-radius:99px;text-align:center;pointer-events:none;transition:opacity .3s}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:rgba(12,20,32,.45)}
+.panel{background:var(--paper);color:var(--ink);border-radius:14px;padding:16px 18px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:9px;max-height:100%;overflow:auto}
+.panel h2{font-size:1.4rem;margin:0;color:var(--raf);text-wrap:balance;line-height:1.15}
+.panel h2 small{display:block;font-size:.8rem;color:var(--muted);font-weight:500;margin-top:2px}
+.panel p,.panel ul{margin:0}
+.panel ul{padding-left:1.1em;display:grid;gap:3px;font-size:.93rem}
+.panel .muted{color:var(--muted);font-size:.88rem}
+.panel .big{font-size:2rem;font-weight:800;color:var(--raf);font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-weight:800;padding:11px 14px;border-radius:10px;border:0;cursor:pointer;background:var(--sea);color:#fff}
+.btn:focus-visible,.pad:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad{font:inherit;font-size:1.4rem;font-weight:800;padding:16px 0;border-radius:14px;border:0;background:var(--raf);color:#fff;cursor:pointer;touch-action:none}
+.pad.act{background:var(--sea);font-size:1.05rem;letter-spacing:.08em}
+.pad.held{filter:brightness(1.25)}
+.foot{text-align:center;font-size:.85rem;margin:2px 0 0}
+.foot a{color:var(--muted)}
+@media (max-width:560px){
+  h1{flex-basis:100%}
+  .pill{font-size:.8rem;padding:2px 8px}
+  .panel{padding:12px 14px;gap:7px}
+  .panel ul{font-size:.86rem}
+  .panel .keys{display:none}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <h1>J's RAF Launch<small>Holyhead · Caergybi, Ynys Môn</small></h1>
+    <span class="pill score" id="score">Score 0</span>
+    <span class="pill" id="hold">Hold 0/40</span>
+    <span class="pill" id="net">Net 0/12</span>
+    <span class="pill" id="pilots" hidden></span>
+  </div>
+  <div class="day">Daylight <div class="daybar"><i id="sun"></i></div></div>
+  <div class="stagebox" id="box">
+    <canvas id="cv"></canvas>
+    <div class="toast" id="toast" style="opacity:0"></div>
+    <div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+  </div>
+  <div class="controls">
+    <button class="pad" id="left" aria-label="Steer left">◀</button>
+    <button class="pad" id="right" aria-label="Steer right">▶</button>
+    <button class="pad act" id="act">PUSH</button>
+  </div>
+  <p class="foot"><a href="../">More games</a></p>
+</div>
+
+<script src="sea.js"></script>
+<script>
+(() => {
+'use strict';
+const R = window.RafLaunch, S = R.S;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const STEP = 1 / 60;
+const BEST_KEY = 'raf-launch-best';
+
+// ---------- colours ----------
+const C = {
+  skyDay: [125, 195, 240], skySunset: [250, 160, 100], skyNight: [40, 40, 85],
+  seaTop: [40, 125, 175], seaBottom: [10, 40, 80], sand: '#cdb982',
+  hull: '#58626c', hullDark: '#3a434c', keel: '#963229', cabin: '#cdd2cd', window: '#3c5a78',
+  stone: '#968c7d', concrete: '#c3beb4', grass: '#5aa050', brick: '#a55a46', slate: '#464b5a',
+  rust: '#8c5032', tyre: '#23232a', rock: '#69645f', foam: '#ebf5fa', rope: '#e1dcc3',
+  skin: '#f0c8a0', oilskin: '#f5c828', dinghy: '#fad728', vest: '#f07828',
+  roundelBlue: '#1e3278', roundelRed: '#c81e1e', ensign: '#8cb4e1',
+  fish: { mackerel: '#4696a0', cod: '#968250', jellyfish: '#f096d2' },
+};
+const mix = (a, b, f) => { f = Math.max(0, Math.min(1, f)); return a.map((v, i) => Math.round(v + (b[i] - v) * f)); };
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+// ---------- canvas size ----------
+// The world is always S.VIEW_H tall; how much of it you see sideways depends on the screen.
+let scale = 1, viewW = 960, dpr = 1;
+function resize() {
+  const w = $('box').clientWidth;
+  const h = Math.round(Math.min(Math.max(w * 0.5625, Math.min(innerHeight * 0.58, w * 1.15)), 600));
+  scale = h / S.VIEW_H; viewW = w / scale;
+  dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  if (W) W.keepAway = viewW * 0.6 + 60;
+}
+addEventListener('resize', resize);
+
+// ---------- state ----------
+let W = null, mode = 'title', cam = 0, t = 0, acc = 0, best = Number(localStorage.getItem(BEST_KEY)) || 0;
+let jets = [];
+const input = { left: false, right: false, netKey: false, netPad: false, push: false };
+
+function newDay() {
+  W = R.newWorld(Math.random, viewW * 0.6 + 60);
+  cam = 0; acc = 0; jets = [];
+}
+
+// ---------- controls ----------
+function holdPad(id, on, off) {
+  const b = $(id);
+  const down = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add('held'); on(); };
+  const up = () => { b.classList.remove('held'); off(); };
+  b.addEventListener('pointerdown', down);
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdPad('left', () => input.left = true, () => input.left = false);
+holdPad('right', () => input.right = true, () => input.right = false);
+holdPad('act', () => { input.push = true; input.netPad = true; }, () => input.netPad = false);
+
+const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+addEventListener('keydown', e => {
+  if (KEYS[e.key]) { input[KEYS[e.key]] = true; e.preventDefault(); return; }
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    if (mode !== 'play') { if (!e.repeat) start(); return; }
+    if (!e.repeat) input.push = true;
+    if (e.key === ' ') input.netKey = true;
+    return;
+  }
+  if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { input.netKey = true; e.preventDefault(); }
+  if ((e.key === 'r' || e.key === 'R') && mode === 'play') { newDay(); }
+});
+addEventListener('keyup', e => {
+  if (KEYS[e.key]) input[KEYS[e.key]] = false;
+  if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.netKey = false;
+});
+
+// ---------- screens ----------
+function titleScreen() {
+  mode = 'title';
+  $('panel').innerHTML = `
+    <h2>J's RAF Launch<small>Holyhead · Caergybi, Ynys Môn</small></h2>
+    <p>J takes the old RAF rescue launch out from the Holyhead slipway to fish the Irish Sea.</p>
+    <button class="btn" id="go">Start</button>
+    ${best ? `<p class="muted">Best score: <b>${best}</b></p>` : ''}
+    <ul>
+      <li><b>Push</b> the launch down the slipway when the needle is in the green. Too hard and it's a big splash!</li>
+      <li>Hold <b>NET</b> to lower the net. Mackerel swim high (1 point); cod swim deep (3 points). Keep jellyfish out!</li>
+      <li><b>Mayday!</b> Pilots from RAF Valley end up in yellow dinghies. Pull up slowly to rescue them (10 points).</li>
+      <li>Go slowly over rocks, and get back to the harbour before sunset to land your catch.</li>
+    </ul>
+    <p class="muted keys">Keyboard: ← → to steer, Space to push and to hold the net.</p>`;
+  $('overlay').hidden = false;
+  $('go').onclick = start;
+}
+function start() {
+  newDay();
+  $('overlay').hidden = true;
+  mode = 'play';
+}
+function finishScreen() {
+  mode = 'finished';
+  const record = W.landedPoints > best;
+  if (record) { best = W.landedPoints; localStorage.setItem(BEST_KEY, String(best)); }
+  $('panel').innerHTML = `
+    <h2>Sunset over Holyhead</h2>
+    <p>${W.ending}</p>
+    <p class="big">${W.landedPoints} points</p>
+    <p>${W.landedFish} fish landed, ${W.pilotsSaved} pilot${W.pilotsSaved === 1 ? '' : 's'} rescued.</p>
+    <p class="muted">${record ? 'New best score!' : `Best score: ${best}`}</p>
+    <button class="btn" id="go">Go out again tomorrow</button>`;
+  $('overlay').hidden = false;
+  $('go').onclick = start;
+  $('go').focus();
+}
+
+// ---------- updating ----------
+function step(dt) {
+  if (mode === 'play') {
+    acc += dt;
+    while (acc >= STEP) {
+      R.update(W, { left: input.left, right: input.right, net: input.netKey || input.netPad, push: input.push }, STEP);
+      input.push = false;
+      acc -= STEP;
+      for (const s of W.sounds) if (s === 'mayday') jets.push({ x: viewW + 80, y: 60 + Math.random() * 40 });
+      W.sounds.length = 0;
+    }
+    if (W.phase === 'finished') finishScreen();
+  }
+  for (const j of jets) j.x -= 420 * dt;
+  jets = jets.filter(j => j.x > -120);
+  // Camera: still on the slipway, otherwise follow the boat and look ahead.
+  if (W.phase !== 'launching') {
+    const look = Math.min(180, viewW * 0.2);
+    let want = W.boat.x - viewW / 2 + W.boat.facing * look;
+    want = Math.max(0, Math.min(S.WORLD_WIDTH - viewW, want));
+    cam += (want - cam) * Math.min(1, 5 * dt);
+  } else cam = 0;
+}
+
+let shown = {};
+function hud() {
+  const set = (id, text) => { if (shown[id] !== text) { $(id).textContent = text; shown[id] = text; } };
+  set('score', `Score ${W.landedPoints}`);
+  set('hold', `Hold ${W.hold.length}/${S.HOLD_CAP}`);
+  set('net', `Net ${W.net.contents.length}/${S.NET_CAP}`);
+  $('pilots').hidden = !W.pilotsOnBoard;
+  set('pilots', `Pilots ${W.pilotsOnBoard}`);
+  set('act', W.phase === 'launching' ? 'PUSH' : 'NET');
+  $('sun').style.width = (100 * Math.min(1, W.timeLeft / S.DAY)).toFixed(1) + '%';
+  const toast = $('toast');
+  set('toast', W.message);
+  toast.style.opacity = W.messageTimer > 0 && mode === 'play' ? 1 : 0;
+}
+
+// ---------- drawing helpers ----------
+function poly(points, fill) { ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function circle(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+function ellipse(x, y, rx, ry, fill) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+function line(x1, y1, x2, y2, stroke, width = 1) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke(); }
+function rect(x, y, w, h, fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+function text(str, x, y, size, fill, align = 'center', weight = 700) {
+  ctx.font = `${weight} ${size}px system-ui,-apple-system,sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(15,25,40,.7)'; ctx.fillText(str, x + 1.5, y + 1.5);
+  ctx.fillStyle = fill; ctx.fillText(str, x, y);
+}
+function roundel(x, y, r) { circle(x, y, r, C.roundelBlue); circle(x, y, r * 0.7, '#fff'); circle(x, y, r * 0.35, C.roundelRed); }
+
+// ---------- the sky and the Anglesey coast ----------
+function daylightUsed() { return Math.max(0, Math.min(1, 1 - W.timeLeft / S.DAY)); }
+function skyColour(u) {
+  if (u < 0.7) return C.skyDay;
+  if (u < 0.9) return mix(C.skyDay, C.skySunset, (u - 0.7) / 0.2);
+  return mix(C.skySunset, C.skyNight, (u - 0.9) / 0.1);
+}
+const CLOUDS = Array.from({ length: 9 }, (_, i) => ({ x: (i * 233) % 2000, y: 30 + (i * 53) % 120, s: 0.7 + (i % 4) * 0.2 }));
+
+function drawSky(u) {
+  const sky = skyColour(u);
+  rect(0, 0, viewW, S.VIEW_H, rgb(sky));
+  if (u > 0.9) for (let i = 0; i < 40; i++) circle((i * 197) % viewW, (i * 71) % 200, 1, `rgba(255,255,255,${(u - 0.9) * 8})`);
+  circle(viewW * 0.8, 70 + u * (S.SEA_LEVEL - 50), 30, rgb(mix([255, 240, 150], [255, 130, 60], u)));
+  for (const c of CLOUDS) {
+    const x = ((c.x - cam * 0.3) % 2000 + 2000) % 2000 - 200;
+    for (const [dx, dy, w] of [[0, 0, 60], [25, -12, 50], [50, 0, 55]])
+      ellipse(x + (dx + w / 2) * c.s, c.y + (dy + 14) * c.s, w / 2 * c.s, 14 * c.s, 'rgba(245,248,252,.95)');
+  }
+  return sky;
+}
+
+// The far coast moves slower than the sea, so it looks far away.
+// x positions here are "backdrop" positions: screen x = bx - cam * 0.35.
+function drawBackdrop(sky) {
+  const P = 0.35, hz = S.SEA_LEVEL;
+  const haze = (c, f = 0.45) => rgb(mix(c, sky, f));
+  const at = bx => bx - cam * P;
+  // Holyhead Mountain (Mynydd Twr), behind the town.
+  const m = at(230);
+  poly([[m - 260, hz], [m - 120, hz - 60], [m - 40, hz - 105], [m + 20, hz - 128], [m + 70, hz - 112], [m + 150, hz - 70], [m + 260, hz - 30], [m + 360, hz]], haze([95, 120, 100]));
+  poly([[m + 5, hz - 124], [m + 20, hz - 128], [m + 34, hz - 122], [m + 20, hz - 116]], haze([140, 140, 130]));
+  // The breakwater, with its lighthouse at the end.
+  const bw = at(330);
+  rect(bw, hz - 6, 520, 6, haze([150, 145, 135]));
+  rect(bw + 512, hz - 34, 10, 28, haze([245, 245, 240], 0.25));
+  rect(bw + 510, hz - 40, 14, 6, haze([40, 40, 40], 0.25));
+  // South Stack: a rocky island with a white lighthouse.
+  const ss = at(1050);
+  poly([[ss - 70, hz], [ss - 55, hz - 38], [ss - 20, hz - 46], [ss + 30, hz - 44], [ss + 60, hz - 30], [ss + 75, hz]], haze([80, 75, 70]));
+  rect(ss - 6, hz - 80, 12, 36, haze([248, 248, 245], 0.2));
+  rect(ss - 8, hz - 86, 16, 6, haze([40, 40, 40], 0.2));
+  rect(ss + 12, hz - 56, 22, 12, haze([235, 235, 230], 0.25));
+  // The Skerries: low rocks with a lighthouse with a red band.
+  const sk = at(1650);
+  poly([[sk - 50, hz], [sk - 35, hz - 14], [sk + 10, hz - 18], [sk + 50, hz]], haze([85, 80, 75]));
+  rect(sk - 5, hz - 52, 10, 34, haze([248, 248, 245], 0.2));
+  rect(sk - 5, hz - 40, 10, 7, haze([200, 40, 40], 0.3));
+  // A ferry heading out across the Irish Sea.
+  const fx = at(500 + (t * 9) % 2600);
+  poly([[fx, hz - 2], [fx + 74, hz - 2], [fx + 80, hz - 12], [fx - 4, hz - 12]], haze([235, 238, 240], 0.3));
+  rect(fx - 2, hz - 9, 82, 3, haze([30, 60, 120], 0.3));
+  rect(fx + 10, hz - 20, 50, 8, haze([235, 238, 240], 0.3));
+  rect(fx + 40, hz - 27, 8, 7, haze([30, 60, 120], 0.3));
+}
+
+function drawJet(j) {
+  ctx.save(); ctx.translate(j.x, j.y);
+  poly([[-26, 0], [22, -3], [28, 0], [22, 3]], '#1d1f24');            // fuselage
+  poly([[-2, 0], [10, 0], [-6, 14], [-12, 14]], '#2a2d33');            // wing
+  poly([[-22, 0], [-14, 0], [-24, -11], [-28, -11]], '#2a2d33');       // tail fin
+  roundel(2, 6, 2.6);
+  ctx.restore();
+  line(j.x + 28, j.y, j.x + 90, j.y, 'rgba(255,255,255,.45)', 2);       // trail
+}
+
+// ---------- the harbour ----------
+function drawHarbour() {
+  if (cam > S.HARBOUR_EDGE + 40) return;
+  const [tx, ty] = S.SLIP_TOP, [bx, by] = S.SLIP_BOTTOM;
+  const slope = (by - ty) / (bx - tx), ex = bx + 20, ey = by + 20 * slope;
+  poly([[-20, ty], [tx, ty], [ex, ey], [ex, S.VIEW_H], [-20, S.VIEW_H]], C.stone);
+  poly([[tx, ty], [ex, ey], [ex, ey + 10], [tx, ty + 10]], C.concrete);
+  rect(-20, ty - 5, tx + 20, 8, C.grass);
+  // The boathouse.
+  const l = 4;
+  rect(l, ty - 82, 96, 80, C.brick);
+  poly([[l - 6, ty - 82], [l + 48, ty - 116], [l + 102, ty - 82]], C.slate);
+  rect(l + 22, ty - 52, 52, 50, '#282328');
+  rect(l + 6, ty - 79, 84, 24, '#fff');
+  ctx.font = '800 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.roundelBlue;
+  ctx.fillText('RAF HOLYHEAD', l + 48, ty - 72);
+  ctx.font = '600 9px system-ui,sans-serif'; ctx.fillText('CAERGYBI', l + 48, ty - 61);
+}
+
+function drawRocks() {
+  for (const r of S.ROCKS) {
+    if (r < cam - 100 || r > cam + viewW + 100) continue;
+    const top = S.SEA_LEVEL, bot = S.SEABED + 20;
+    poly([[r - 42, bot], [r - 34, bot - 70], [r - 22, top + 30], [r - 10, top - 6], [r + 6, top - 2], [r + 20, top + 40], [r + 36, bot - 40], [r + 42, bot]], C.rock);
+  }
+}
+function drawRockFoam() {
+  for (const r of S.ROCKS) {
+    const s = 6 + Math.sin(t * 3 + r) * 2;
+    ellipse(r, S.SEA_LEVEL, 22 + s, 4, C.foam);
+  }
+}
+
+function waveY(x) { return S.SEA_LEVEL + Math.sin(x * 0.025 + t * 2) * 3 + Math.sin(x * 0.011 - t) * 2; }
+function drawSea() {
+  const g = ctx.createLinearGradient(0, S.SEA_LEVEL, 0, S.VIEW_H);
+  g.addColorStop(0, rgb(C.seaTop, 0.78)); g.addColorStop(1, rgb(C.seaBottom, 0.85));
+  rect(cam, S.SEA_LEVEL, viewW + 2, S.VIEW_H - S.SEA_LEVEL, g);
+  const pts = [];
+  for (let x = Math.floor(cam / 16) * 16; x <= cam + viewW + 16; x += 16) pts.push([x, waveY(x)]);
+  poly([...pts, [pts[pts.length - 1][0], S.SEA_LEVEL + 8], [pts[0][0], S.SEA_LEVEL + 8]], rgb(C.seaTop));
+  ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.strokeStyle = C.foam; ctx.lineWidth = 2; ctx.stroke();
+}
+function drawSeabed() {
+  ctx.beginPath(); ctx.moveTo(cam, S.VIEW_H);
+  for (let x = Math.floor(cam / 20) * 20; x <= cam + viewW + 20; x += 20) ctx.lineTo(x, S.SEABED + Math.sin(x * 0.02) * 6);
+  ctx.lineTo(cam + viewW + 20, S.VIEW_H); ctx.closePath(); ctx.fillStyle = C.sand; ctx.fill();
+}
+
+// ---------- J and the launch ----------
+function drawPerson(x, feet, pushing = false, stepPhase = 0) {
+  const lean = pushing ? 4 : 0, sw = Math.sin(stepPhase) * 4;
+  line(x, feet - 12, x - 3 + sw, feet, C.slate, 3);
+  line(x, feet - 12, x + 3 - sw, feet, C.slate, 3);
+  ctx.beginPath(); ctx.roundRect(x - 5 + lean / 2, feet - 26, 10, 15, 3); ctx.fillStyle = C.oilskin; ctx.fill();
+  if (pushing) line(x + 3, feet - 22, x + 13, feet - 20, C.oilskin, 3);
+  else line(x + 4, feet - 24, x + 6, feet - 14, C.oilskin, 3);
+  const hx = x + lean;
+  circle(hx, feet - 31, 5, C.skin);
+  ellipse(hx, feet - 34.5, 7, 2.5, C.oilskin);          // sou'wester brim
+  circle(hx, feet - 37, 4, C.oilskin);
+  circle(hx + 2, feet - 31, 1, C.tyre);
+}
+
+// The launch, pointing right, with the middle of its waterline at (0, 0).
+function drawBoatShape(crew) {
+  poly([[-62, -14], [46, -14], [64, -22], [54, -4], [40, 10], [-54, 8], [-62, -2]], C.hull);
+  poly([[-62, 0], [53, 0], [40, 10], [-54, 8]], C.keel);
+  line(-61, -8, 56, -8, C.hullDark, 2);
+  line(-62, -14, 46, -14, C.concrete, 2);
+  roundel(26, -5, 6);
+  rect(-34, -36, 46, 22, C.cabin);
+  rect(-37, -39, 52, 4, C.hullDark);
+  for (const wx of [-29, -17, -5]) rect(wx, -31, 8, 7, C.window);
+  line(-12, -39, -12, -70, C.tyre, 2);
+  line(-19, -60, -5, -60, C.tyre, 2);
+  rect(-32, -70, 20, 12, C.ensign);                      // RAF ensign
+  roundel(-22, -64, 4);
+  circle(-41, -22, 5, '#fff');                           // life ring
+  ctx.beginPath(); ctx.arc(-41, -22, 4, 0, Math.PI * 2); ctx.strokeStyle = C.roundelRed; ctx.lineWidth = 2; ctx.stroke();
+  if (crew) drawPerson(-53, -14);
+}
+function boatNumber(facing, y) {
+  // Written separately so it never comes out back to front.
+  ctx.font = '700 12px system-ui,sans-serif'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
+  ctx.textAlign = facing > 0 ? 'left' : 'right';
+  ctx.fillText('J1', -46 * facing, y);
+}
+const bob = () => Math.sin(t * 2.2) * 3;
+
+function drawBoatAtSea() {
+  ctx.save();
+  ctx.translate(W.boat.x, S.SEA_LEVEL + bob());
+  ctx.save(); ctx.scale(W.boat.facing, 1); drawBoatShape(true); ctx.restore();
+  boatNumber(W.boat.facing, -12);
+  ctx.restore();
+}
+
+function drawLaunchOnSlipway() {
+  const L = W.launch, p = R.boatOnSlip(L);
+  ctx.save();
+  ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+  rect(-50, -18, 100, 8, C.rust);
+  for (const wx of [-38, 38]) { circle(wx, -6, 6, C.tyre); circle(wx, -6, 2, C.concrete); }
+  ctx.translate(0, -28);
+  drawBoatShape(false);
+  boatNumber(1, -12);
+  ctx.restore();
+  // J runs behind the boat.
+  const behind = L.distance - 78;
+  let jx, jy;
+  if (behind >= 0) {
+    const f = behind / R.slipLength();
+    jx = S.SLIP_TOP[0] + (S.SLIP_BOTTOM[0] - S.SLIP_TOP[0]) * f; jy = S.SLIP_TOP[1] + (S.SLIP_BOTTOM[1] - S.SLIP_TOP[1]) * f;
+  } else { jx = S.SLIP_TOP[0] + behind; jy = S.SLIP_TOP[1]; }
+  drawPerson(jx, jy, true, L.rolling ? t * 14 : 0);
+}
+
+// ---------- sea creatures ----------
+function drawFish(f) {
+  if (f.x < cam - 40 || f.x > cam + viewW + 40) return;
+  const y = R.fishY(f), col = C.fish[f.kind], face = f.speed > 0 ? 1 : -1;
+  if (f.kind === 'jellyfish') {
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      for (let s = 0; s <= 15; s += 3) { const x = f.x - 7 + i * 4.5 + Math.sin(t * 4 + i + s * 0.6 + f.wiggle) * 2; s ? ctx.lineTo(x, y + s) : ctx.moveTo(x, y); }
+      ctx.strokeStyle = '#c86eaa'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.ellipse(f.x, y, 10, 9, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    return;
+  }
+  const len = f.kind === 'cod' ? 32 : 22, h = f.kind === 'cod' ? 14 : 9, half = len / 2, tail = f.x - half * face;
+  poly([[tail + 2 * face, y], [tail - 8 * face, y - h / 2], [tail - 8 * face, y + h / 2]], col);
+  ellipse(f.x, y, half, h / 2, col);
+  ellipse(f.x, y + h / 4, half - 4, h / 4 - 0.5, 'rgba(255,255,255,.35)');
+  if (f.kind === 'mackerel') for (let i = 0; i < 3; i++) { const sx = f.x - 5 * face + i * 4 * face; line(sx, y - h / 2 + 1, sx - 2 * face, y - 1, 'rgba(20,50,60,.8)', 1); }
+  circle(f.x + (half - 5) * face, y - 1, 2, '#fff');
+  circle(f.x + (half - 4.5) * face, y - 1, 1, C.tyre);
+}
+
+function drawNet() {
+  if (W.net.depth <= 0) return;
+  const a = R.netArea(W), sx = W.boat.x - 45 * W.boat.facing, sy = S.SEA_LEVEL - 12 + bob();
+  line(sx, sy, a.left, a.top, C.rope, 1); line(sx, sy, a.right, a.top, C.rope, 1);
+  for (let i = 1; i < 6; i++) line(a.left + (a.right - a.left) * i / 6, a.top, a.left + 10 + (a.right - a.left - 20) * i / 6, a.bottom, C.rope, 1);
+  for (let i = 1; i < 4; i++) { const y = a.top + (a.bottom - a.top) * i / 4, inset = 10 * i / 4; line(a.left + inset, y, a.right - inset, y, C.rope, 1); }
+  ctx.beginPath(); ctx.moveTo(a.left, a.top); ctx.lineTo(a.right, a.top); ctx.lineTo(a.right - 10, a.bottom); ctx.lineTo(a.left + 10, a.bottom); ctx.closePath();
+  ctx.strokeStyle = C.rope; ctx.lineWidth = 2; ctx.stroke();
+  W.net.contents.forEach((k, i) => ellipse(a.left + 14 + (i % 4) * 13, a.bottom - 8 - Math.floor(i / 4) * 8, 7, 4, C.fish[k]));
+}
+
+function drawDinghy(d) {
+  if (d.x < cam - 40 || d.x > cam + viewW + 40) return;
+  const x = d.x, y = S.SEA_LEVEL + Math.sin(d.age * 2.5) * 3, wave = Math.sin(d.age * 8) * 5;
+  line(x + 4, y - 14, x + 12, y - 26 + wave, C.vest, 3);
+  ctx.beginPath(); ctx.roundRect(x - 5, y - 18, 10, 13, 2); ctx.fillStyle = C.vest; ctx.fill();
+  circle(x, y - 22, 5, C.skin);
+  ctx.beginPath(); ctx.arc(x, y - 23, 5.5, Math.PI, 0); ctx.strokeStyle = '#2a2d33'; ctx.lineWidth = 3; ctx.stroke();   // flying helmet
+  ellipse(x, y, 22, 7, C.dinghy);
+  ctx.beginPath(); ctx.ellipse(x, y, 22, 7, 0, 0, Math.PI * 2); ctx.strokeStyle = '#b4961a'; ctx.lineWidth = 2; ctx.stroke();
+}
+
+// ---------- on-screen extras (screen coordinates) ----------
+function drawGauge() {
+  const L = W.launch, [lo, hi] = R.goodZone(L);
+  const gw = Math.min(420, viewW - 60), left = Math.max(30, viewW - gw - 40), top = 440, h = 30;
+  rect(left - 4, top - 4, gw + 8, h + 8, '#28283c');
+  rect(left, top, gw * lo, h, '#e6c846');
+  rect(left + gw * lo, top, gw * (hi - lo), h, '#50c85a');
+  rect(left + gw * hi, top, gw * (1 - hi), h, '#dc5046');
+  rect(left + gw * R.gauge(L) - 3, top - 8, 6, h + 16, '#fff');
+  const mid = left + gw * (lo + hi) / 2;
+  text('just right', mid, top - 30, 20, '#fff');
+  poly([[mid - 7, top - 18], [mid + 7, top - 18], [mid, top - 10]], '#50c85a');
+  text('gentle', left + 30, top + h + 18, 18, '#fff');
+  text('SPLASH!', left + gw - 34, top + h + 18, 18, '#fff');
+  text('Push when the needle is in the green!', left + gw / 2, top - 62, 22, '#ffe15a');
+}
+function drawMaydayArrows() {
+  const y = S.SEA_LEVEL - 50;
+  for (const d of W.dinghies) {
+    const x = d.x - cam, dir = x > viewW ? 1 : x < 0 ? -1 : 0;
+    if (!dir) continue;
+    const ax = dir > 0 ? viewW - 26 : 26;
+    poly([[ax + 14 * dir, y], [ax - 8 * dir, y - 12], [ax - 8 * dir, y + 12]], '#ffe15a');
+    text('Mayday', ax - 28 * dir, y - 26, 18, '#ffe15a');
+  }
+}
+
+function draw() {
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  const sky = drawSky(daylightUsed());
+  drawBackdrop(sky);
+  jets.forEach(drawJet);
+  ctx.save(); ctx.translate(-cam, 0);
+  drawSeabed(); drawHarbour(); drawRocks(); drawSea(); drawRockFoam();
+  W.fish.forEach(drawFish);
+  W.dinghies.forEach(drawDinghy);
+  if (W.phase === 'launching') drawLaunchOnSlipway();
+  else { drawNet(); drawBoatAtSea(); }
+  ctx.restore();
+  if (mode === 'play' && W.phase === 'launching') drawGauge();
+  if (mode === 'play' && W.phase === 'sea') drawMaydayArrows();
+}
+
+// ---------- main loop ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt;
+  step(dt); draw(); hud();
+  requestAnimationFrame(loop);
+}
+resize(); newDay(); titleScreen(); requestAnimationFrame(loop);
+window.__raf = { get world() { return W; }, get mode() { return mode; }, input };   // for testing
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -47,3 +47,9 @@ A side-scrolling Irish grammar platformer. Claire, Maeve and Ciara run through R
 
 - `ranafast/index.html`: questions, story and game
 
+## J's RAF Launch (`launch/`)
+
+J takes an old RAF air-sea rescue launch out from the slipway at Holyhead (Caergybi, Ynys Môn). Push it down the slipway with the needle in the green (too hard and it's a big splash), then hold NET to fish the Irish Sea: mackerel swim high, cod swim deep, and a jellyfish in the net lets everything escape. Pilots from RAF Valley come down in yellow dinghies; pull up slowly to rescue them. Go slowly over rocks, and land the catch back at the harbour before sunset. Holyhead Mountain, the breakwater, South Stack and the Skerries go by in the background. A web port of the pygame version in `hleggate/raf-launch`.
+
+- `launch/sea.js`: game rules (slipway push, boat, net, fish, rocks, rescues, sunset), with no drawing, so it runs in Node too
+- `launch/index.html`: drawing, touch and keyboard controls
