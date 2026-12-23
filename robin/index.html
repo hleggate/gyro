@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Tough Crowd</title>
+<meta name="description" content="Make compost, grow mushrooms, teach rich hippies, and make friends with a robin who thinks he's playing the Catskills.">
+<meta name="theme-color" content="#f5e9c9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tough Crowd">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Patrick+Hand+SC&family=Patrick+Hand&display=swap">
+<style>
+/* A cheap comic on yellowing paper: ink borders, flat spot colours, everything slightly off-register. */
+:root{
+  --paper:#f5e9c9; --card:#fffaf0; --ink:#1a1410; --muted:#6a5845;
+  --mustard:#eeb02c; --tomato:#e4542b; --teal:#3f9c90; --moss:#93a83c; --plum:#80426f; --pink:#f0a08c;
+  --fat:Chango,"Arial Black",sans-serif; --hand:"Patrick Hand","Comic Sans MS","Chalkboard SE",cursive; --caps:"Patrick Hand SC","Comic Sans MS","Chalkboard SE",cursive;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--paper);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:var(--hand);font-size:18px;line-height:1.25;overscroll-behavior:none;
+  padding:8px max(10px,env(safe-area-inset-right,0px)) 14px max(10px,env(safe-area-inset-left,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.hud{display:flex;align-items:center;gap:8px}
+h1{font:400 1.08rem/1 var(--fat);margin:0;flex:1;min-width:0;white-space:nowrap}
+.pill{font:400 1rem/1 var(--caps);padding:5px 9px;border:2px solid var(--ink);border-radius:9px;background:var(--card);white-space:nowrap;font-variant-numeric:tabular-nums}
+#cash{background:var(--mustard)}
+#mute.off{color:#a99677;text-decoration:line-through;text-decoration-thickness:2.5px}
+#mute{cursor:pointer;min-width:44px;min-height:32px}
+.pal{display:flex;align-items:center;gap:8px;font:400 1rem/1 var(--caps)}
+.palbar{flex:1;height:15px;border:2px solid var(--ink);border-radius:9px;background:var(--card);overflow:hidden;position:relative}
+.palbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(115deg,var(--tomato) 0 9px,#ee7440 9px 18px);transition:width .5s}
+.palbar b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.45}
+.stagebox{position:relative;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#f7d57c;box-shadow:4px 4px 0 var(--plum);touch-action:manipulation}
+canvas{display:block;width:100%}
+.bubble{position:absolute;left:0;top:0;max-width:min(94%,440px);background:var(--card);border:2.5px solid var(--ink);border-radius:18px;padding:8px 14px 9px;font:400 1.16rem/1.16 var(--caps);pointer-events:none;visibility:hidden}
+.bubble.on{visibility:visible}
+.bubble .ghost{opacity:0}
+.bubble svg{position:absolute;top:100%;left:0;width:26px;height:20px;margin-top:-2.5px;overflow:visible}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{font-family:var(--caps);color:var(--ink)}
+.tab{font-size:1.08rem;min-height:44px;padding:4px 2px;border:2.5px solid var(--ink);border-radius:10px;background:var(--card);cursor:pointer;position:relative}
+.tab[aria-pressed=true]{background:var(--teal);color:#fff}
+.tab:disabled{opacity:.45;cursor:default}
+.tab u{position:absolute;top:-7px;right:-4px;min-width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:var(--tomato);color:#fff;text-decoration:none;font:400 .8rem/16px var(--fat)}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:10px 12px 12px;box-shadow:4px 4px 0 var(--mustard);display:flex;flex-direction:column;gap:9px}
+.card p{margin:0}
+.card h2{font:400 1.25rem/1.1 var(--fat);margin:0;text-wrap:balance}
+.note{color:var(--muted)}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
+.g{font:400 1rem/1.1 var(--caps)}
+.g span{float:right;font-variant-numeric:tabular-nums}
+.g div{clear:both;height:12px;margin-top:2px;border:2px solid var(--ink);border-radius:7px;background:#ead9ae;position:relative;overflow:hidden}
+.g em{position:absolute;top:0;bottom:0;background:var(--moss)}
+.g i{position:absolute;top:0;bottom:0;width:5px;margin-left:-2.5px;background:var(--ink)}
+.g.fill i{left:0;margin:0;background:var(--teal)}
+.acts{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.act{grid-column:span 2;min-height:50px;padding:5px 6px;border:2.5px solid var(--ink);border-radius:10px;background:var(--mustard);cursor:pointer;font-size:1.1rem;line-height:1.05;box-shadow:2px 2px 0 var(--ink)}
+.act small{display:block;font-size:.88rem;font-family:var(--hand);line-height:1.1}
+.act.half{grid-column:span 3}.act.full{grid-column:1/-1}
+.act.hot{background:var(--tomato);color:#fff}.act.cool{background:var(--teal);color:#fff}
+.act:active:not(:disabled){transform:translate(2px,2px);box-shadow:none}
+.act:disabled{background:#eadfbf;color:#7b6a55;box-shadow:none;border-color:#9b8a70;cursor:default}
+.act.huge{min-height:86px;font:400 1.5rem/1 var(--fat)}
+[data-hold]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.act.say{text-align:left;padding:7px 12px;font-family:var(--hand);min-height:46px;background:#f8e3a0}
+.beds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bed{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:center;font:400 1rem/1.1 var(--caps)}
+.bed .act{width:100%}
+.bed .g{min-height:50px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+ul{margin:0;padding-left:1.1em;display:grid;gap:3px}
+.quote{font:400 1.2rem/1.2 var(--caps);border-left:5px solid var(--tomato);padding-left:10px}
+.foot{text-align:center;font-size:.95rem;margin:0}.foot a{color:var(--muted)}
+kbd{display:none}
+@media (hover:hover) and (pointer:fine){kbd{display:inline;font:400 .78rem var(--hand);opacity:.7;margin-left:5px}}
+@media (min-width:700px){.act.shop{grid-column:span 3}}
+@media (prefers-reduced-motion:reduce){.palbar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <h1>Tough Crowd</h1>
+    <span class="pill" id="weeks"></span>
+    <span class="pill" id="cash"></span>
+    <button class="pill" id="mute" aria-label="Sound"></button>
+  </div>
+  <div class="pal"><span id="who">The robin</span><div class="palbar"><i id="pal"></i></div><span id="palText"></span></div>
+  <div class="stagebox" id="box">
+    <canvas id="cv" role="img" aria-label="A hillside with a compost heap, a worm bay and a mushroom shed"></canvas>
+    <div class="bubble" id="bubble" role="status"><span id="said"></span><span class="ghost" id="unsaid" aria-hidden="true"></span><svg id="tail" viewBox="0 0 26 20"><path d="M2 0 Q8 10 13 20 Q15 9 24 0" fill="#fffaf0" stroke="#1a1410" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="card" id="card"></div>
+  <p class="foot"><a href="../">More games</a></p>
+</div>
+
+<script src="mulch.js"></script>
+<script src="lines.js"></script>
+<script src="art.js"></script>
+<script>
+(() => {
+'use strict';
+const M = window.Mulch, L = window.Lines, Art = window.Art, S = M.S, groundY = Art.groundY;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), art = Art.create(cv.getContext('2d'));
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STEP = 1 / 60, BEST = 'tough-crowd-best', QUIET = 'tough-crowd-mute';
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const any = a => a[Math.floor(Math.random() * a.length)];
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } } };
+
+const STATIONS = [
+  { id: 'gate', name: 'Gate', x: 196 }, { id: 'heap', name: 'Heap', x: 444 },
+  { id: 'bay', name: 'Worm bay', x: 628 }, { id: 'shed', name: 'Shed', x: 930 },
+];
+
+// ---------- state ----------
+let W, mode = 'title', at = 1, t = 0, acc = 0, pending = null, floats = [], snow = 0, spot = 0, banner = '', wink = 0;
+let man, bird, talk, set, shop, hand, seq, used, heckleIn, lastHeckle, punTold, guestNo, askedQs, endShown;
+const cam = { x: 640, y: 330, z: 1 };
+
+function reset() {
+  W = M.newWorld();
+  at = 1; pending = null; floats = []; snow = 0; banner = ''; acc = 0; seq = []; set = shop = hand = null; talk = null;
+  man = { x: 444, face: 1, pose: 'idle', pt: 0, dur: 0, phase: 0 };
+  bird = { x: 856, y: groundY(856) - 46, face: -1, perch: null, fly: 0, hop: 0, talk: 0, wing: 0, brow: 0, lids: 0.45, tilt: 0 };
+  used = new Set(); heckleIn = 2; lastHeckle = ''; punTold = false; guestNo = 0; askedQs = new Set(); endShown = false;
+  perch();
+}
+
+// ---------- the bird ----------
+const hatTop = () => [man.x + man.face * 2, groundY(man.x) - 90];
+function perchPoint() {
+  const s = M.stageOf(W), id = STATIONS[at].id;
+  if (hand && hand.landed) return [man.x + 47 * man.face, groundY(man.x) - 50];
+  if (hand) return [788, groundY(788) - 46];
+  if (mode === 'title') return [646, groundY(646) - 57];
+  if (s >= 4 && mode !== 'shop') return hatTop();
+  if (id === 'bay' || set) {
+    if (W.owned.stage && s) return [764, groundY(764) - 15];
+    if (s === 0) return [856, groundY(856) - 46];
+    if (s === 1) return [788, groundY(788) - 46];
+    if (s === 2) return [646, groundY(646) - 57];
+    return [606, groundY(606) - 29];
+  }
+  if (id === 'gate') return [250, groundY(100) - 130];
+  if (id === 'heap') return s < 2 ? [571, groundY(571) - 48] : [480, groundY(480) - 50];
+  return W.owned.box ? [893, groundY(893) - 107] : [1000, groundY(1000) - 137];
+}
+function perch() {
+  const [x, y] = perchPoint();
+  const d = Math.hypot(x - bird.x, y - bird.y);
+  if (d < 5) return;
+  bird.from = [bird.x, bird.y]; bird.fly = 0.0001; bird.dur = clamp(d / 420, 0.35, 1.3);
+}
+function moveBird(dt) {
+  const to = perchPoint();
+  if (bird.fly) {
+    bird.fly = Math.min(1, bird.fly + dt / bird.dur);
+    const u = bird.fly, e = u * u * (3 - 2 * u), [a, b] = bird.from;
+    bird.x = a + (to[0] - a) * e; bird.y = b + (to[1] - b) * e - Math.sin(u * Math.PI) * 34;
+    if (Math.abs(to[0] - a) > 3) bird.face = to[0] > a ? 1 : -1;
+    if (u >= 1) { bird.fly = 0; bird.hop = 5; }
+  } else {
+    if (Math.hypot(to[0] - bird.x, to[1] - bird.y) > 40) perch(); else { bird.x = to[0]; bird.y = to[1]; }
+    const dx = man.x - bird.x; bird.face = Math.abs(dx) > 8 ? Math.sign(dx) : mode === 'shop' ? 1 : man.face;
+  }
+  bird.hop = Math.max(0, bird.hop - dt * 22);
+  const talking = talk && talk.shown < talk.text.length;
+  bird.talk = talking ? Math.abs(Math.sin(t * 17)) : 0;
+  bird.wing += ((talking && Math.sin(t * 2.3) > 0.1 ? 0.75 + Math.sin(t * 9) * 0.2 : 0) - bird.wing) * Math.min(1, dt * 9);
+  bird.brow += ((talking ? 0.9 : 0) - bird.brow) * Math.min(1, dt * 8);
+  bird.lids = !talk && t % 4.1 < 0.13 ? 1 : 0.42;
+  bird.tilt = talking ? Math.sin(t * 5) * 0.06 : 0;
+}
+
+// ---------- what he's saying ----------
+function say(text, stay = 3.2, cps = 34) { talk = { text, shown: 0, cps, stay, done: 0 }; chirp(); $('bubble').classList.add('on'); fit = null; }
+function hush() { talk = null; $('bubble').classList.remove('on'); }
+function moveTalk(dt) {
+  if (!talk) return;
+  if (talk.shown < talk.text.length) { talk.shown = still ? talk.text.length : Math.min(talk.text.length, talk.shown + dt * talk.cps); }
+  else if ((talk.done += dt) > talk.stay) hush();
+}
+let fit = null, drawn = '';
+function drawBubble() {
+  if (!talk) return;
+  const n = Math.floor(talk.shown), b = $('bubble'), k = talk.text + n;
+  if (k !== drawn) { drawn = k; $('said').textContent = talk.text.slice(0, n); $('unsaid').textContent = talk.text.slice(n); }
+  if (!fit) fit = { w: b.offsetWidth, h: b.offsetHeight };
+  const bw = cv.clientWidth, x = ((bird.x - cam.x) * cam.z + viewW / 2) * scale, y = ((bird.y - 38 - cam.y) * cam.z + Art.VIEW_H / 2) * scale;
+  const left = clamp(x - fit.w * 0.5, 5, Math.max(5, bw - fit.w - 5)), top = clamp(y - fit.h - 18, 5, cv.clientHeight - fit.h - 20);
+  b.style.transform = `translate(${left.toFixed(1)}px,${top.toFixed(1)}px)`;
+  $('tail').style.left = clamp(x - left - 13, 12, fit.w - 40) + 'px';
+}
+function heckle(key, force) {
+  if (talk && !force) return;
+  say(any(L.HECKLE[key]), 3.4); lastHeckle = key; heckleIn = 10 + Math.random() * 4;
+}
+function float(text, x, y, o = {}) { floats.push({ text, x, y, t: 0, life: 1.1, size: 30, rot: (Math.random() - 0.5) * 0.3, ...o }); }
+
+// ---------- noises ----------
+let ac = null, muted = !!store.get(QUIET);
+function audio() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); } if (ac && ac.state === 'suspended') ac.resume(); }
+function tone(f0, f1, when, len, type = 'sine', vol = 0.12) {
+  if (!ac || muted) return;
+  const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + when;
+  o.type = type; o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(f1, s + len);
+  g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(vol, s + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+  o.connect(g).connect(ac.destination); o.start(s); o.stop(s + len + 0.02);
+}
+function hiss(when, len, vol = 0.1, freq = 5000) {
+  if (!ac || muted) return;
+  const n = Math.floor(ac.sampleRate * len), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'highpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.buffer = buf; s.connect(f).connect(g).connect(ac.destination); s.start(ac.currentTime + when);
+}
+const chirp = () => { for (let i = 0; i < 3; i++) { const f = 2600 + Math.random() * 1500; tone(f, f * (Math.random() < 0.5 ? 0.7 : 1.35), i * 0.08, 0.07, 'sine', 0.05); } };
+const rimshot = () => { tone(190, 90, 0, 0.12, 'triangle', 0.3); tone(150, 70, 0.17, 0.14, 'triangle', 0.3); hiss(0.36, 0.7, 0.16); };
+const trombone = () => [233, 220, 208, 196].forEach((f, i) => tone(f, f * (i === 3 ? 0.86 : 0.98), i * 0.24, i === 3 ? 0.7 : 0.22, 'sawtooth', 0.06));
+const kazoo = () => [392, 392, 523, 659, 523, 784].forEach((f, i) => { tone(f, f * 1.01, i * 0.13, i === 5 ? 0.45 : 0.12, 'sawtooth', 0.05); tone(f / 4, f / 4.1, i * 0.13, 0.12, 'triangle', 0.14); });
+const thud = () => { tone(130, 55, 0, 0.12, 'triangle', 0.25); hiss(0, 0.09, 0.05, 900); };
+const till = () => { tone(1320, 1310, 0, 0.12, 'square', 0.04); tone(1760, 1750, 0.09, 0.3, 'square', 0.04); };
+function showMute() { $('mute').textContent = '♪'; $('mute').classList.toggle('off', muted); $('mute').title = muted ? 'Sound is off' : 'Sound is on'; $('mute').setAttribute('aria-pressed', String(!muted)); }
+$('mute').onclick = () => { muted = !muted; store.set(QUIET, muted); showMute(); audio(); if (!muted) chirp(); };
+
+// ---------- doing things ----------
+function pose(p, dur) { man.pose = p; man.pt = 0; man.dur = dur; }
+const arrived = () => Math.abs(man.x - STATIONS[at].x) < 1;
+function go(i) {
+  if (mode !== 'play' || i === at || !STATIONS[i]) return;
+  at = i; pending = null; heckleIn = Math.max(heckleIn, 2.5); perch(); render();
+}
+function act(a) {
+  if (mode === 'play') { if (!arrived()) { pending = a; return; } perform(a); return; }
+  if (mode === 'set') react(a);
+  else if (mode === 'shop') reply(a);
+  else if (a === 'start') start();
+}
+const pop = (word, col) => { const x = { gate: 262, heap: 520, bay: 690, shed: 1040 }[STATIONS[at].id]; float(word, x, groundY(x) - 86, { col }); };
+function perform(a) {
+  const [name, i, kind] = a.split(':');
+  if (name === 'browns' && M.addLoad(W, 'browns')) { pose('dig', 0.5); pop('FLUMP!'); thud(); }
+  if (name === 'greens' && M.addLoad(W, 'greens')) { pose('dig', 0.5); pop('SPLOT!', Art.P.moss); thud(); }
+  if (name === 'water' && M.addWater(W)) { pose('point', 0.5); pop('GLUG!', Art.P.sky); hiss(0, 0.4, 0.06, 1800); }
+  if (name === 'turn' && M.turnHeap(W)) { pose('dig', 0.8); pop('HEAVE!', Art.P.tomato); thud(); }
+  if (name === 'fork') { const n = M.forkOver(W); if (n) { pose('dig', 0.8); pop(`${n} BARROW${n > 1 ? 'S' : ''}!`); thud(); say(any(["The worms are throwing a party. I wasn't invited. I'm going anyway.", "Now that's a delivery. Somebody tip this man.", "Fresh compost. The worms are moving in like it's rent-controlled."])); } }
+  if (name === 'dig' && M.dig(W)) startSet();
+  if (name === 'mist') { M.mist(W); pose('point', 0.5); pop('PFFFT!', Art.P.sky); hiss(0, 0.5, 0.07, 3000); }
+  if (name === 'pick') { const v = M.pick(W, +i); if (v) { pose('point', 0.4); float('POP!', 985 + i * 63, groundY(1040) - 60); tone(300, 900, 0, 0.09, 'sine', 0.15); } }
+  if (name === 'sow' && M.sow(W, +i, kind)) { pose('dig', 0.5); float('SPAWN!', 985 + i * 63, groundY(1040) - 60, { size: 24 }); thud(); }
+  if (name === 'sell') { const v = M.sell(W); if (v) { pose('point', 0.5); pop(`+€${v}`); till(); } }
+  if (name === 'teach') startShop();
+  if (name === 'hand') startHand();
+  if (name === 'buy' && M.buy(W, i)) {
+    till();
+    say({ mealworms: "Is that a mealworm? Is that for me? …I'm not crying. Birds can't cry.", bath: "A bath! With a view! What do you want? Nobody's this nice.",
+      stage: "You built me a stage? It's tiny. It's perfect. Don't look at me.", box: "A nest box! In Queens this is forty-two hundred a month." }[i], 3.6);
+    heckleIn = 12; stageCheck(before(M.SHOP[i].friend));
+  }
+  render();
+}
+const before = gained => { const f = W.friend, w = { friend: f - gained }; return M.stageOf(w); };
+// If he's got friendlier, he'll say so once he's finished what he's saying.
+function stageCheck(was) {
+  const now = M.stageOf(W);
+  if (now > was) { seq.push(() => { kazoo(); say(L.STAGE_UP[now], 3.8); perch(); }); if (now >= 1 && !punTold) { punTold = true; seq.push(() => say(L.PUN_TIP, 3.6)); } }
+  if (W.friend >= 100 && !endShown) { endShown = true; seq.push(() => say(L.STAGE_UP[5], 4)); }
+}
+
+// ---------- a set ----------
+function pickBit() {
+  const s = M.stageOf(W), open = L.BITS.filter(b => b.stage <= s && !used.has(b));
+  if (!open.length) { L.BITS.forEach(b => b.type !== 'quiet' && used.delete(b)); return pickBit(); }
+  if (!W.sets) return L.BITS[0];
+  const fresh = open.filter(b => b.stage === s), r = Math.random();
+  const puns = open.filter(b => b.type === 'groan');
+  if (puns.length && r < 0.33) return any(puns);
+  return any(fresh.length && r < 0.75 ? fresh : open);
+}
+function startSet() {
+  const bit = pickBit(); used.add(bit);
+  hush(); seq = []; mode = 'set'; pose('dig', 0.9); thud();
+  set = { bit, i: -1, phase: 'in', wait: 1.3, landed: 0, react: null, reactAt: 0 };
+  float('WORMS!', 690, groundY(690) - 80, { col: Art.P.pink }); perch(); render();
+}
+const lastBeat = () => set.i === set.bit.beats.length - 1;
+function moveSet(dt) {
+  if (set.phase === 'in') { if ((set.wait -= dt) <= 0) nextBeat(); }
+  else if (set.phase === 'beats') {
+    if (talk.shown < talk.text.length) return;
+    if (lastBeat()) { set.landed += dt; if (set.landed > (set.bit.type === 'quiet' ? 3.6 : 3.8)) judge(null); }
+    else if ((set.wait -= dt) <= 0) nextBeat();
+  } else if (!talk && !seq.length) endSet();
+}
+function nextBeat() {
+  set.phase = 'beats'; set.i++; set.wait = 0.75 + Math.random() * 0.95;
+  say(set.bit.beats[set.i], 99, 30);
+}
+function react(a) { if (set.phase === 'beats' && (a === 'laugh' || a === 'groan')) judge(a); }
+function judge(a) {
+  const left = lastBeat() ? (talk.text.length - talk.shown) / talk.cps : 9, time = left > 0 ? -left : set.landed;
+  const v = M.judge(set.bit.type, a, time), was = M.stageOf(W), had = W.friend;
+  M.finishSet(W, v); const pts = Math.round(W.friend - had);
+  set.phase = 'react'; set.verdict = v;
+  if (a) pose(a, 1.5);
+  if (a) float(a === 'laugh' ? any(['HA!', 'HA HA!', 'HAW!']) : any(['OHHH!', 'UGH!', 'NO!']), man.x - 44, groundY(man.x) - 72, { size: 40, life: 1.5, col: a === 'laugh' ? Art.P.mustard : Art.P.pink });
+  if (pts) float(`${pts > 0 ? '+' : '−'}${Math.abs(pts)}`, bird.x, bird.y - 34, { size: 34, life: 1.6, col: pts > 0 ? Art.P.tomato : Art.P.slate });
+  if (v === 'perfect' || v === 'good') rimshot(); else if (v !== 'heard') trombone();
+  const key = v === 'wrong' ? (a === 'laugh' ? 'wrongLaugh' : 'wrongGroan') : v;
+  hush(); seq = [() => say(any(L.REACT[key]), 1.9)];
+  stageCheck(was); render();
+}
+function endSet() { set = null; mode = 'play'; heckleIn = 7; perch(); render(); }
+
+// ---------- the workshop ----------
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function startShop() {
+  const p = M.startWorkshop(W); if (!p) return;
+  hush(); seq = []; mode = 'shop'; till();
+  if (askedQs.size > 8) askedQs.clear();
+  const qs = shuffle(L.QUESTIONS.filter(q => !askedQs.has(q))).slice(0, 3); qs.forEach(q => askedQs.add(q));
+  shop = { pay: p, qs, i: -1, phase: 'intro', made: p.fee + p.steam + p.crate, was: M.stageOf(W), order: null };
+  float(`+€${shop.made}`, 300, groundY(300) - 90, { size: 36 }); perch(); render();
+}
+function askNext() {
+  shop.i++;
+  if (shop.i >= shop.qs.length) { shop.phase = 'done'; render(); return; }
+  shop.phase = 'ask'; shop.who = L.GUESTS[guestNo++ % L.GUESTS.length]; shop.order = shuffle(['honest', 'woo', 'dry']); hush(); render();
+}
+function reply(a) {
+  if (a === 'next') return askNext();
+  if (a === 'bye') { M.endWorkshop(W); const was = shop.was; shop = null; mode = 'play'; heckleIn = 8; stageCheck(was); perch(); render(); return; }
+  const k = a.replace('say:', '');
+  if (shop.phase !== 'ask' || !M.ANSWERS[k]) return;
+  const q = shop.qs[shop.i], had = W.friend, r = M.answer(W, k), pts = Math.round(W.friend - had);
+  shop.made += r.money; shop.phase = 'heard'; shop.said = q[k]; pose('point', 1.2); till();
+  float(`+€${r.money}`, 320, groundY(320) - 84, { size: 34 });
+  if (pts) float(`${pts > 0 ? '+' : '−'}${Math.abs(pts)}`, bird.x, bird.y - 30, { size: 30, col: pts > 0 ? Art.P.tomato : Art.P.slate });
+  say(k === 'woo' ? q.rWoo : k === 'dry' ? q.rDry : any(L.R_HONEST), 6); if (k === 'dry') rimshot();
+  render();
+}
+
+// ---------- the hand ----------
+function startHand() { hush(); seq = []; mode = 'hand'; hand = { holding: false, i: -1, wait: 0, landed: 0, tries: 0 }; perch(); render(); }
+function holdHand(on) {
+  if (mode !== 'hand' || hand.landed || hand.holding === on) return;
+  hand.holding = on;
+  if (on) { hand.i = -1; hand.wait = 0; hush(); man.pose = 'hold'; man.dur = Infinity; }
+  else {
+    pose('idle', 0); hand.tries++;
+    if (hand.i >= 0) { say(any(L.HAND_SPOOKED), 3); trombone(); bird.hop = 14; }
+  }
+  $('card').querySelector('[data-hold]')?.classList.toggle('hot', !on);
+}
+function moveHand(dt) {
+  if (hand.landed) { if (!talk && !seq.length) finish('friend'); return; }
+  if (!hand.holding || (hand.wait -= dt) > 0) return;
+  if (++hand.i < L.HAND.length) { const h = L.HAND[hand.i]; hand.wait = h.text.length / 34 + h.hold * 0.8; say(h.text, 9); return; }
+  hand.landed = 1; hush(); perch(); render();
+  seq = [() => {}, ...L.HAND_LANDED.map((l, i) => () => { if (!i) kazoo(); say(l, 2.6, 24); })]; seqWait = 1.2;
+}
+
+// ---------- the ends ----------
+function score() { return W.won ? 1000 - W.won * 10 : W.friend; }
+function finish(kind) {
+  const F = W.friend; kind = kind || (F >= 65 ? 'near' : F >= 35 ? 'far' : 'none');
+  if (kind === 'friend') W.won = Math.max(0.1, W.day / 7);
+  const old = store.get(BEST), rec = !old || score() > old.score;
+  if (rec) store.set(BEST, { score: score(), text: bestText() });
+  mode = 'end'; snow = 1; hand = null; pose('idle', 0); W.raining = 0; W.guests = 'none'; banner = 'MERRY CHRISTMAS'; hush(); seq = []; set = null;
+  if (kind !== 'friend') { at = 2; perch(); trombone(); } else kazoo();
+  const e = L.ENDINGS[kind];
+  $('tabs').hidden = true;
+  $('card').innerHTML = `<h2>${e.title}</h2><p>${e.text}</p><p class="quote">${e.quote}</p>
+    <p class="note">${bestText()}. ${W.landed} of ${W.sets} bits landed, ${W.picked} crop${W.picked === 1 ? '' : 's'} picked, €${W.earned} earned.${rec ? ' <b>Your best yet.</b>' : ` Best: ${old.text}.`}</p>
+    <button class="act full hot" data-act="start">Go again</button>`;
+  cardKey = 'end';
+}
+const bestText = () => W.won ? `Friends in ${W.won.toFixed(1)} weeks` : `Friendship ${Math.round(W.friend)}%`;
+function title() {
+  mode = 'title'; reset(); $('tabs').hidden = true;
+  const b = store.get(BEST);
+  $('card').innerHTML = `<p>You live on a hillside with a compost heap. A robin has views on it. Be his friend by Christmas.</p>
+    <button class="act full hot" data-act="start" style="font:400 1.3rem var(--fat)">Start</button>
+    <ul><li><b>Heap:</b> browns, greens, water and air.</li>
+    <li><b>Worm bay:</b> finished compost breeds worms. Dig some up and the robin does a bit.</li>
+    <li><b>Laugh</b> right on the punchline. <b>Groan</b> at puns. If it isn't a joke, say nothing.</li>
+    <li><b>Shed and gate:</b> sell mushrooms and teach rich hippies to pay for his presents.</li></ul>${b ? `<p class="note">Best: ${b.text}</p>` : ''}`;
+  cardKey = 'title';
+}
+function start() { audio(); reset(); mode = 'play'; $('tabs').hidden = false; perch(); say(L.HECKLE.start[0], 4); heckleIn = 9; kazoo(); render(); }
+
+// ---------- the card under the picture ----------
+let cardKey = '';
+const b = (a, label, cls = '', sub = '') => `<button class="act ${cls}" data-act="${a}">${label}<kbd></kbd><small data-sub="${a}">${sub}</small></button>`;
+const g = (id, name, lo, hi) => `<div class="g">${name}<span data-v="${id}"></span><div><em style="left:${lo}%;width:${hi - lo}%"></em><i data-n="${id}"></i></div></div>`;
+const bar = (id, name) => `<div class="g fill">${name}<span data-v="${id}"></span><div><i data-w="${id}"></i></div></div>`;
+const put = (sel, fn) => { const e = $('card').querySelector(sel); if (e) fn(e); };
+const val = (id, text, pct) => { put(`[data-v="${id}"]`, e => { if (e.textContent !== text) e.textContent = text; }); put(`[data-n="${id}"]`, e => e.style.left = clamp(pct, 1.5, 98.5) + '%'); put(`[data-w="${id}"]`, e => e.style.width = clamp(pct, 0, 100) + '%'); };
+const btn = (a, off, sub) => { put(`[data-act="${a}"]`, e => { if (e.disabled !== !!off) e.disabled = !!off; }); if (sub !== undefined) put(`[data-sub="${a}"]`, e => { if (e.textContent !== sub) e.textContent = sub; }); };
+
+const CARDS = {
+  heap: {
+    key: () => 'heap', html: () => `<div class="gauges">${g('T', 'Heat', 62, 85)}${g('cn', 'Browns to greens', 24, 50)}${g('m', 'Damp', 36, 64)}${g('o2', 'Air', 38, 100)}</div>${bar('done', 'Cooked')}
+      <div class="acts">${b('browns', 'Browns')}${b('greens', 'Greens')}${b('water', 'Water', '', 'a canful')}${b('turn', 'Turn it', 'half', 'lets air in')}${b('fork', 'Fork it over', 'half cool')}</div>`,
+    tick() {
+      const h = W.heap, m = M.moisture(h), r = M.cn(h), o = M.airO2(h), full = h.loads >= S.HEAP_MAX, n = h.loads;
+      val('T', `${Math.round(h.T)} °C`, h.T / 80 * 100); val('cn', n ? `${Math.round(r)} : 1` : 'empty', n ? (r - 10) / 50 * 100 : 0);
+      val('m', n ? `${Math.round(m * 100)}%` : 'empty', n ? (m - 0.2) / 0.7 * 100 : 0); val('o2', n ? `${Math.round(o * 100)}%` : 'empty', o / 0.21 * 100);
+      val('done', n ? `${Math.min(100, Math.round(M.done(h) / S.READY * 100))}%` : 'nothing in it', M.done(h) / S.READY * 100);
+      btn('browns', full || W.stock.browns < 1, full ? 'heap is full' : `leaves, ${Math.floor(W.stock.browns)} left`); btn('greens', full || W.stock.greens < 1, full ? 'heap is full' : `peelings, ${Math.floor(W.stock.greens)} left`);
+      btn('water', !n); btn('turn', !n); btn('fork', !M.canFork(W), M.canFork(W) ? 'to the worm bay' : n < 2 ? 'needs more in it' : 'when it\'s cooked');
+    },
+  },
+  bay: {
+    key: () => 'bay' + (W.friend >= 100), html: () => `<div class="gauges">${bar('worms', 'Worms')}${bar('comp', 'Compost')}</div><div class="acts">${W.friend >= 100
+      ? b('hand', 'Hold out your hand', 'full hot huge') : b('dig', 'Dig for worms', 'full hot huge')}</div><p class="note">${W.friend >= 100 ? 'He asked. Don\'t make a thing of it.' : 'Digging brings the robin. More compost means more worms.'}</p>`,
+    tick() {
+      const room = M.wormRoom(W), w = Math.floor(W.bay.worms);
+      val('worms', `${w}`, W.bay.worms / room * 100); val('comp', `${W.bay.compost} barrow${W.bay.compost === 1 ? '' : 's'}`, W.bay.compost / 10 * 100);
+      btn('dig', !M.canDig(W), M.canDig(W) ? (W.treats ? 'with a mealworm on the side' : 'and hear a bit') : `wait for ${S.DIG_WORMS + 1} worms`);
+    },
+  },
+  shed: {
+    key: () => 'shed' + W.beds.map(x => x ? x.kind[0] + x.flush + M.bedReady(x) : '-').join(),
+    html: () => `<div class="beds">${W.beds.map((x, i) => `<div class="bed">${!x ? b(`sow:${i}:oyster`, 'Oyster', '', '') + b(`sow:${i}:chestnut`, 'Chestnut', '', '')
+      : M.bedReady(x) ? `<span>${M.SHROOMS[x.kind].name}</span>${b(`pick:${i}`, 'Pick', 'cool')}` : `<span>${M.SHROOMS[x.kind].name}</span>${bar('bed' + i, x.flush ? `Crop ${x.flush + 1}` : 'Growing')}`}</div>`).join('')}</div>
+      <div class="gauges" style="align-items:center">${g('hum', 'Damp air', 36, 100)}<div class="acts">${b('mist', 'Mist', 'full')}</div></div>`,
+    tick() {
+      W.beds.forEach((x, i) => {
+        if (!x) for (const k of ['oyster', 'chestnut']) { const no = M.whyNotSow(W, i, k), s = M.SHROOMS[k]; btn(`sow:${i}:${k}`, no, no === 'cold' ? 'heap at 55 °C' : no === 'compost' ? 'no compost' : k === 'oyster' ? `€${s.cost}, hot straw` : `€${s.cost}, 1 barrow`); }
+        else if (M.bedReady(x)) btn(`pick:${i}`, false, `worth €${M.bedValue(x)}`);
+        else val('bed' + i, '', x.grown / M.bedNeeds(x) * 100);
+      });
+      val('hum', `${Math.round(W.humid * 100)}%`, W.humid * 100); btn('mist', W.humid > 0.95, W.humid > 0.95 ? 'plenty' : 'keeps them growing');
+    },
+  },
+  gate: {
+    key: () => 'gate' + W.guests, html: () => `<div class="acts">${W.guests === 'here' ? b('teach', 'Teach the rich hippies', 'full hot') : ''}${b('sell', 'Sell the mushrooms', 'full cool')}
+      ${b('buy:mealworms', 'Mealworms', 'half')}${b('buy:bath', 'Bird bath', 'half')}${b('buy:stage', 'Tiny stage', 'half')}${b('buy:box', 'Nest box', 'half')}</div>`,
+    tick() {
+      btn('sell', !W.crate, W.crate ? `crate worth €${W.crate}` : 'crate is empty');
+      btn('teach', false, `€${S.WORKSHOP_FEE}${W.heap.T >= 45 ? ', €15 more for the steaming heap' : ''}${W.crate ? `, and they'll overpay for the crate` : ''}`);
+      for (const k in M.SHOP) { const s = M.SHOP[k], own = k === 'mealworms' ? W.treats : W.owned[k]; btn('buy:' + k, own || W.money < s.cost, own ? (k === 'mealworms' ? 'ready for his next bit' : 'he\'s got one') : k === 'mealworms' ? `€${s.cost}, +3 on his next bit` : `€${s.cost}, +${s.friend} friendship`); }
+    },
+  },
+};
+function render() {
+  if (mode === 'title' || mode === 'end') return;
+  let key, html, tick = null;
+  if (mode === 'play') { const c = CARDS[STATIONS[at].id]; key = c.key(); html = c.html; tick = c.tick; }
+  else if (mode === 'set') {
+    key = 'set' + (set.phase === 'react' ? 'r' : '');
+    html = () => `<div class="acts">${b('laugh', 'HA HA!', 'half huge hot', 'laugh')}${b('groan', 'OHHH NO', 'half huge cool', 'groan')}</div><p class="note">${W.sets < 2 ? 'Wait for the punchline, then laugh. Too early and he\'ll sulk.' : 'Laugh at jokes, groan at puns, or say nothing.'}</p>`;
+    tick = () => { btn('laugh', set && set.phase === 'react'); btn('groan', set && set.phase === 'react'); };
+  } else if (mode === 'hand') {
+    key = 'hand' + hand.landed; html = () => hand.landed ? '<p class="note">Don\'t move.</p>' : `<button class="act full huge hot" data-hold>Press and hold</button><p class="note">Keep holding, whatever he says. Let go and he's off.</p>`;
+  } else {
+    key = `shop${shop.i}${shop.phase}`;
+    html = () => {
+      if (shop.phase === 'intro') return `<h2>Composting as a Way of Being</h2><p>Three rich hippies have paid €${shop.pay.fee}${shop.pay.steam ? `, plus €${shop.pay.steam} because the heap was steaming` : ''}${shop.pay.crate ? `, and €${shop.pay.crate} for "foraged" mushrooms` : ''}. They have questions.</p><p class="note">Nonsense pays best. The robin prefers a dry answer.</p>${b('next', 'Go on, so', 'full hot')}`;
+      if (shop.phase === 'done') return `<h2>Namaste, so</h2><p>They left very moved, in second gear. You made €${shop.made}.</p>${b('bye', 'Back to the heap', 'full hot')}`;
+      const q = shop.qs[shop.i];
+      if (shop.phase === 'ask') return `<p class="note">${shop.who}, asks:</p><p class="quote">${q.q}</p><div class="acts">${shop.order.map(k => b('say:' + k, q[k], 'full say')).join('')}</div>`;
+      return `<p class="note">${q.q}</p><p class="quote">${shop.said}</p>${b('next', shop.i < 2 ? 'Next question' : 'Finish up', 'full hot')}`;
+    };
+  }
+  if (key !== cardKey) {
+    cardKey = key; $('card').innerHTML = html();
+    $('card').querySelectorAll('kbd').forEach((e, i) => { const a = e.closest('button').dataset.act; e.textContent = a === 'laugh' ? 'Space' : a === 'groan' ? 'G' : i < 9 ? i + 1 : ''; });
+  }
+  if (tick) tick();
+}
+$('card').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a && !a.disabled && !(mode === 'set' && e.detail)) act(a.dataset.act); });
+// Laughs count from the moment you touch the button, not when you let go.
+$('card').addEventListener('pointerdown', e => {
+  const a = e.target.closest('[data-act]');
+  if (mode === 'set' && a && !a.disabled) { audio(); act(a.dataset.act); }
+  const h = e.target.closest('[data-hold]'); if (h) { e.preventDefault(); h.setPointerCapture?.(e.pointerId); holdHand(true); }
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('card').addEventListener(ev, e => { if (e.target.closest('[data-hold]')) holdHand(false); });
+$('card').addEventListener('contextmenu', e => e.preventDefault());
+
+$('tabs').innerHTML = STATIONS.map((s, i) => `<button class="tab" data-i="${i}">${s.name}<u hidden>!</u></button>`).join('');
+$('tabs').addEventListener('click', e => { const x = e.target.closest('[data-i]'); if (x) go(+x.dataset.i); });
+cv.addEventListener('pointerdown', e => {
+  if (mode !== 'play') { skip(); return; }
+  const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / scale - viewW / 2) / cam.z + cam.x;
+  go(x < 370 ? 0 : x < 588 ? 1 : x < 868 ? 2 : 3);
+});
+function skip() { if (talk && (mode !== 'set' || set.phase === 'react')) { if (talk.shown < talk.text.length) talk.shown = talk.text.length; else hush(); } }
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (mode === 'set') { if (k === ' ' || k === 'l') { e.preventDefault(); if (!e.repeat) react('laugh'); } else if (k === 'g') react('groan'); return; }
+  if (mode === 'hand') { if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) holdHand(true); } return; }
+  if (k === 'arrowleft') { e.preventDefault(); go(at - 1); } else if (k === 'arrowright') { e.preventDefault(); go(at + 1); }
+  else if (/^[1-9]$/.test(k)) { const x = $('card').querySelectorAll('[data-act]')[k - 1]; if (x && !x.disabled) act(x.dataset.act); }
+  else if ((mode === 'title' || mode === 'end') && k === 'enter' && document.activeElement === document.body) start();
+});
+addEventListener('keyup', e => { if (mode === 'hand' && (e.key === ' ' || e.key === 'Enter')) holdHand(false); });
+addEventListener('blur', () => { if (mode === 'hand') holdHand(false); });
+
+// ---------- every frame ----------
+let scale = 1, viewW = 960, dpr = 1, seqWait = 0;
+function resize() {
+  const w = cv.parentElement.clientWidth, h = Math.round(Math.min(Math.max(w * 0.6, Math.min(innerHeight * 0.385, w * 0.76)), innerHeight * 0.54, 560));
+  scale = h / Art.VIEW_H; viewW = w / scale; dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; fit = null;
+}
+addEventListener('resize', resize);
+
+function moveMan(dt) {
+  const to = STATIONS[at].x, d = to - man.x;
+  if (mode === 'play' && Math.abs(d) >= 1) {
+    if (man.pose !== 'walk') pose('walk', Infinity);
+    man.face = Math.sign(d); man.x += Math.sign(d) * Math.min(Math.abs(d), 430 * dt); man.phase += dt * 15;
+    if (arrived()) { man.x = to; man.face = 1; pose('idle', 0); if (pending) { const a = pending; pending = null; const el = $('card').querySelector(`[data-act="${a}"]`); if (el && !el.disabled) perform(a); } }
+  } else if (man.pose !== 'idle' && man.dur !== Infinity) { man.pt += dt / man.dur; if (man.pt >= 1) pose('idle', 0); }
+  else if (man.pose === 'walk') pose('idle', 0);
+  man.up = mode === 'set' && man.pose === 'idle';
+}
+function moveCam(dt, snap) {
+  const base = clamp(1.32 - (cv.clientWidth - 380) / 480 * 0.24, 1.08, 1.32), gy = groundY(man.x);
+  let x = man.x + 110, y = gy - 62, z = base;
+  if (mode === 'title') { x = 690; y = 290; z = viewW < 800 ? 1 : 1.05; }
+  else if (mode === 'end') { x = 700; y = 325; z = 1.35; }
+  else if (mode === 'set' || mode === 'hand') {
+    const [bx, by] = perchPoint(), d = Math.abs(bx - man.x); z = clamp(viewW / (d + 150), 1.5, 3.1);
+    x = (man.x + bx) / 2; y = (gy - 45 + by) / 2 - 42 / z;
+  } else if (mode === 'shop') { x = 268; z = 1.7; y = 390; }
+  else if (STATIONS[at].id === 'shed') { x = 1010; }
+  const half = viewW / 2 / z; x = clamp(x, half - 70, Art.WORLD - half);
+  const k = snap ? 1 : 1 - Math.exp(-dt * 3.6); cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.z += (z - cam.z) * k;
+}
+function step(dt) {
+  if (mode === 'play') {
+    acc += dt; while (acc >= STEP) { M.step(W, STEP); acc -= STEP; }
+    for (const e of W.events.splice(0)) {
+      if (e === 'christmas') { if (W.friend >= 100) { at = 2; heckle('hand', true); } else return finish(); }
+      else heckle(e, true);
+    }
+    if ((heckleIn -= dt) <= 0 && !talk && arrived() && !seq.length) {
+      let k = M.complaint(W); if (k === lastHeckle && Math.random() < 0.5) k = 'idle';
+      heckle(k);
+    }
+  }
+  if (seqWait > 0) seqWait -= dt; else if (!talk && seq.length) seq.shift()();
+  moveMan(dt); moveTalk(dt); moveBird(dt);
+  if (mode === 'set') moveSet(dt);
+  if (mode === 'hand') moveHand(dt);
+  moveCam(dt);
+  spot += ((mode === 'set' && set.phase !== 'in' ? 0.85 : 0) - spot) * Math.min(1, dt * 5);
+  for (const q of floats) q.t += dt; floats = floats.filter(q => q.t < q.life);
+  wink = t % 11 < 0.5;
+}
+const WHERE = ['heckling from the far fence', 'moved up a few rows', 'on first-name terms', 'on the barrow', 'on your hat', 'wants a word'];
+const seen = {};
+function hud() {
+  const s = M.stageOf(W), put = (id, v) => { if (seen[id] !== v) { seen[id] = v; $(id).textContent = v; } };
+  const n = M.weeksLeft(W);
+  put('cash', `€${W.money}`); put('weeks', mode === 'end' ? 'Xmas' : n === 0 ? 'Christmas Eve' : n === 1 ? 'Last week' : cv.clientWidth < 420 ? `${n} weeks` : `${n} weeks to Christmas`); put('who', s >= 2 ? 'Murray' : 'The robin'); put('palText', cv.clientWidth < 420 ? `${Math.round(W.friend)}%` : W.friend >= 100 ? WHERE[5] : WHERE[s]);
+  const w = W.friend.toFixed(0) + '%'; if (seen.w !== w) { seen.w = w; $('pal').style.width = w; }
+  const flags = [W.guests === 'here', M.canFork(W), M.canDig(W), W.beds.some(M.bedReady)];
+  [...$('tabs').children].forEach((x, i) => { const on = String(i === at); if (x.getAttribute('aria-pressed') !== on) x.setAttribute('aria-pressed', on); x.lastChild.hidden = !flags[i] || i === at || mode !== 'play'; x.disabled = mode !== 'play'; });
+}
+function draw() {
+  art.frame({ W, M, t, still, season: mode === 'title' ? 0.25 : W.day / M.DAYS, snow, viewW, cam, wink, man, bird, floats, spot, title: mode === 'title', banner,
+    forkInHand: man.pose === 'dig' }, scale * dpr);
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  step(dt); render(); draw(); drawBubble(); hud(); requestAnimationFrame(loop);
+}
+$('palText').parentElement.querySelector('.palbar').insertAdjacentHTML('beforeend', S.STAGES.slice(1).map(x => `<b style="left:${x}%"></b>`).join(''));
+showMute(); title(); resize(); moveCam(0, true); requestAnimationFrame(loop);
+document.fonts?.ready.then(() => { fit = null; });
+window.__tc = { get W() { return W; }, get mode() { return mode; }, get set() { return set; }, get talk() { return talk; }, go, act, finish, stageCheck, tick(s) { for (let i = 0; i < s * 60; i++) { t += STEP; step(STEP); } render(); }, draw };   // for testing
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

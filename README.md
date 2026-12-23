@@ -53,3 +53,14 @@ J takes an old RAF air-sea rescue launch out from the slipway at Holyhead (Caerg
 
 - `launch/sea.js`: game rules (slipway push, boat, net, fish, rocks, rescues, sunset), with no drawing, so it runs in Node too
 - `launch/index.html`: drawing, touch and keyboard controls
+
+## Tough Crowd (`robin/`)
+
+A man on a hillside makes compost, grows mushrooms and now and then teaches rich hippies, all to win over a robin with the delivery of a New York club comic. Finished compost breeds worms; digging for worms brings the robin (as it does in real gardens), and he does a bit. Laugh on the punchline, groan at the puns, and say nothing when it isn't a joke. Mushrooms and workshops pay for his bird bath, tiny stage and nest box. Be his friend by Christmas. Drawn in code in the spirit of 1970s underground comics and British music-hall nonsense.
+
+The heap is a small real model: carbon, nitrogen and water balances, microbial activity from the cardinal temperature model (Rosso et al. 1993), oxygen in the pores that turning restores, and 14 MJ of heat per kg of oxygen used, so it needs the right browns-to-greens mix, damp and air to get hot. Oyster straw has to be pasteurised by a heap over 55 °C. Heat losses, worm breeding, crop times and prices are tuned for play.
+
+- `robin/mulch.js`: game rules (compost, worms, mushrooms, money, friendship), with no drawing, so it runs in Node too
+- `robin/lines.js`: everything anybody says
+- `robin/art.js`: the pictures
+- `robin/index.html`: the game, sound, touch and keyboard controls
